@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,6 +14,7 @@ import { GameStateService } from '../../../shared/services/game-state.service';
 import { ValidationService } from '../../../shared/services/validation.service';
 import { Category, Clue, GameSet, RoundType } from '../../../shared/models/game-content.model';
 import { ValidationResult } from '../../../shared/models/validation.model';
+import { HostConfirmService } from '../../ui/confirm.service';
 import { BUILT_IN_GAME_LIBRARY, GameLibraryEntry } from './built-in-game-library';
 
 interface PreviewClue {
@@ -23,7 +31,13 @@ interface PreviewClue {
 })
 export class GameImportComponent {
   protected readonly loading = signal(false);
+  private readonly confirm = inject(HostConfirmService);
+  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly error = signal<string | null>(null);
+  /** Every problem behind `error`, one per line (schema validation). */
+  protected readonly errorDetails = signal<readonly string[]>([]);
+  /** Non-blocking notes about staged content the board will have to shrink. */
+  protected readonly warnings = signal<readonly string[]>([]);
   protected readonly success = signal(false);
   protected readonly search = signal('');
   protected readonly pendingGame = signal<GameSet | null>(null);
@@ -59,7 +73,17 @@ export class GameImportComponent {
     this.search.set((event.target as HTMLInputElement).value);
   }
 
+  /**
+   * True while this control sits in an inert part of the page (resume dialog
+   * showing, read-only host). `inert` stops people; this also stops scripts and
+   * a file chooser that was already open.
+   */
+  private blocked(): boolean {
+    return this.hostElement.nativeElement.closest('[inert]') !== null;
+  }
+
   protected stageLibraryGame(item: GameLibraryEntry): void {
+    if (this.blocked()) return;
     this.stageGame(item.game, item.isSample ? 'Built-in sample questions' : 'Built-in game library');
   }
 
@@ -68,14 +92,14 @@ export class GameImportComponent {
     const file = input.files?.[0];
     // Reset immediately so cancellation and same-file retry remain native-picker compatible.
     input.value = '';
-    if (!file) return;
+    if (!file || this.blocked()) return;
 
     this.loading.set(true);
-    this.error.set(null);
+    this.setError(null);
     this.success.set(false);
     const reader = new FileReader();
     reader.onerror = () => {
-      this.error.set(`Could not read "${file.name}". Choose the file again and retry.`);
+      this.setError(`Could not read "${file.name}". Choose the file again and retry.`);
       this.loading.set(false);
     };
     reader.onload = () => {
@@ -83,13 +107,13 @@ export class GameImportComponent {
         const parsed: unknown = JSON.parse(String(reader.result ?? ''));
         const validation = this.validationService.validateGameSetJson(parsed);
         if (!validation.valid) {
-          this.error.set(this.validationMessage(validation));
+          this.showValidationFailure(validation, file.name);
           return;
         }
         this.stageGame(parsed as GameSet, `Imported file: ${file.name}`);
       } catch (cause: unknown) {
         const message = cause instanceof Error ? cause.message : 'Unknown JSON parsing error';
-        this.error.set(`Could not parse "${file.name}" as JSON: ${message}`);
+        this.setError(`Could not parse "${file.name}" as JSON: ${message}`);
       } finally {
         this.loading.set(false);
       }
@@ -117,27 +141,37 @@ export class GameImportComponent {
     this.pendingSource.set('');
     this.selectedClue.set(null);
     this.answerRevealed.set(false);
-    this.error.set(null);
+    this.warnings.set([]);
+    this.setError(null);
     this.success.set(false);
   }
 
-  protected loadGame(): void {
+  protected async loadGame(): Promise<void> {
     const game = this.pendingGame();
-    if (!game || this.loading()) return;
+    if (!game || this.loading() || this.blocked()) return;
 
     const state = this.gameStateService.getCurrentState();
     const playerValidation = this.validationService.validatePlayers(state.players);
     if (!playerValidation.valid) {
-      this.error.set(`Player setup is invalid: ${playerValidation.errors.map(issue => issue.message).join(', ')}`);
+      this.setError(`Player setup is invalid: ${playerValidation.errors.map(issue => issue.message).join(', ')}`);
       this.success.set(false);
       return;
     }
 
-    if (this.isGameInProgress() && !window.confirm('Load this game and reset the current game progress?')) {
-      return;
+    if (this.isGameInProgress()) {
+      const confirmed = await this.confirm.confirm({
+        title: 'Replace the game in progress?',
+        body:
+          `Loading “${game.title}” ends the current game: every score returns to $0, every ` +
+          'played clue and all Final Jeopardy progress are discarded, and the undo history is ' +
+          'cleared. Players and rules are kept. This cannot be undone.',
+        confirmLabel: 'Load and reset',
+        danger: true,
+      });
+      if (!confirmed) return;
     }
 
-    this.error.set(null);
+    this.setError(null);
     this.gameStateService.initializeGame(state.players, game);
     this.success.set(true);
   }
@@ -145,21 +179,33 @@ export class GameImportComponent {
   private stageGame(game: GameSet, source: string): void {
     const validation = this.validationService.validateGameSetJson(game);
     if (!validation.valid) {
-      this.error.set(this.validationMessage(validation));
+      this.showValidationFailure(validation);
       this.success.set(false);
       return;
     }
+    this.warnings.set((validation.warnings ?? []).map(issue => issue.message));
     this.pendingGame.set(game);
     this.pendingSource.set(source);
     this.previewRound.set('round1');
     this.selectedClue.set(null);
     this.answerRevealed.set(false);
-    this.error.set(null);
+    this.setError(null);
     this.success.set(false);
   }
 
-  private validationMessage(validation: ValidationResult): string {
-    return `Validation failed: ${validation.errors.map(issue => `${issue.path} ${issue.message}`).join('; ')}`;
+  private setError(message: string | null, details: readonly string[] = []): void {
+    this.error.set(message);
+    this.errorDetails.set(details);
+  }
+
+  /** "Validation failed: 3 problems in file.json" plus the complete list. */
+  private showValidationFailure(validation: ValidationResult, fileName?: string): void {
+    const count = validation.errors.length;
+    const source = fileName ? ` in "${fileName}"` : '';
+    this.setError(
+      `Validation failed: ${count} ${count === 1 ? 'problem' : 'problems'}${source}. Nothing was loaded.`,
+      validation.errors.map(issue => issue.message),
+    );
   }
 
   private searchableText(item: GameLibraryEntry): string {

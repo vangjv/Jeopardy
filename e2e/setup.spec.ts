@@ -13,8 +13,8 @@ test('host configures two contestants and resolves a duplicate buzzer key before
   const hostDiagnostics = collectBrowserDiagnostics(page);
   await openHost(page);
 
-  await page.getByRole('button', { name: 'Add Player' }).click();
-  await page.getByRole('button', { name: 'Add Player' }).click();
+  await page.getByRole('button', { name: 'Add Player', exact: true }).click();
+  await page.getByRole('button', { name: 'Add Player', exact: true }).click();
 
   const names = page.getByRole('textbox', { name: 'Player Name' });
   await names.nth(0).fill('Ada');

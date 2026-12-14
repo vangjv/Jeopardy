@@ -1,49 +1,74 @@
-@if (showWagerInput()) {
-  <mat-card class="daily-double-wager">
-    <mat-card-header>
-      <mat-card-title>Daily Double Wager</mat-card-title>
-    </mat-card-header>
-    
-    <mat-card-content>
-      @if (controlPlayer()) {
-        <div class="player-info">
-          <strong>{{ controlPlayer()!.name }}</strong>
-          <span class="score">Current Score: ${{ controlPlayer()!.score }}</span>
-        </div>
+@if (active()) {
+  <div class="dd-wager">
+    <div class="dd-row">
+      <span class="field-label" id="dd-responder-label">Daily Double responder</span>
+      <div class="segmented" role="group" aria-labelledby="dd-responder-label">
+        @for (player of players(); track player.id) {
+          <button
+            type="button"
+            class="segment"
+            [class.selected]="responder()?.id === player.id"
+            [attr.aria-pressed]="responder()?.id === player.id"
+            (click)="setResponder(player.id)"
+          >
+            {{ player.name }}
+          </button>
+        }
+      </div>
+    </div>
 
-        <div class="wager-limits">
-          <span>Min: ${{ minWager() }}</span>
-          <span>Max: ${{ maxWager() }}</span>
-        </div>
-
-        <mat-form-field appearance="outline" class="wager-input">
-          <mat-label>Wager Amount</mat-label>
-          <input 
-            matInput 
-            type="number" 
-            [(ngModel)]="wagerAmount"
-            (blur)="onWagerBlur()"
-            [min]="minWager()"
-            [max]="maxWager()"
-            step="100"
-          />
-          <span matTextPrefix>$</span>
-          @if (errorMessage()) {
-            <mat-error>{{ errorMessage() }}</mat-error>
+    @if (!responder()) {
+      <p class="wager-error" role="alert">Choose who answers this Daily Double.</p>
+    } @else if (showField()) {
+      <div class="dd-row wager-row">
+        <label class="field-label" for="dd-wager-input">Wager Amount</label>
+        <div class="wager-controls">
+          <span class="money-input" [class.invalid]="error()">
+            <span aria-hidden="true">$</span>
+            <input
+              #wagerInput
+              id="dd-wager-input"
+              type="number"
+              inputmode="numeric"
+              step="100"
+              autocomplete="off"
+              [value]="wagerText()"
+              [attr.aria-invalid]="error() ? 'true' : null"
+              aria-describedby="dd-wager-range dd-wager-error"
+              (input)="onInput($event)"
+              (keydown.enter)="submit(); $event.preventDefault()"
+            />
+          </span>
+          <button type="button" class="chip-btn" (click)="fill(minWager)">
+            Min {{ minWager | money }}
+          </button>
+          <button type="button" class="chip-btn" (click)="fill(maxWager())">
+            Max {{ maxWager() | money }}
+          </button>
+          <button type="button" class="set-btn" (click)="submit()">Set Wager</button>
+          @if (editing()) {
+            <button type="button" class="chip-btn" (click)="cancelEdit()">Keep {{ wager() | money }}</button>
           }
-        </mat-form-field>
+        </div>
+      </div>
+      <p class="range" id="dd-wager-range">
+        Range {{ minWager | money }}–{{ maxWager() | money }} · {{ responder()!.name }} has
+        {{ responder()!.score | money }} · Correct and Incorrect appear once the wager is set
+      </p>
+      <p class="wager-error" id="dd-wager-error" role="alert">{{ error() }}</p>
+    } @else {
+      <div class="wager-set">
+        <span>
+          Wager <strong>{{ wager() | money }}</strong> · {{ responder()!.name }}
+        </span>
+        <button type="button" class="chip-btn" aria-label="Edit wager" (click)="edit()">Edit</button>
+      </div>
+      @if (setWagerOutOfRange()) {
+        <p class="wager-error" role="alert">
+          This wager is above {{ responder()!.name }}'s maximum of {{ maxWager() | money }}. Edit it or
+          rule as it stands.
+        </p>
       }
-    </mat-card-content>
-
-    <mat-card-actions>
-      <button 
-        mat-raised-button 
-        color="primary" 
-        (click)="submitWager()"
-        [disabled]="!!errorMessage()"
-      >
-        Set Wager
-      </button>
-    </mat-card-actions>
-  </mat-card>
+    }
+  </div>
 }

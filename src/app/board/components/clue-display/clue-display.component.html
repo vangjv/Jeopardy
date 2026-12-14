@@ -1,66 +1,127 @@
 <div class="clue-display">
-  @if (clue()) {
-    <div class="clue-container">
-      @if (clue()!.dailyDouble) {
+  @if (clue(); as clue) {
+    @if (clue.waitingForWager) {
+      <div class="clue-container wager-card">
         <div class="daily-double">
           <h2>DAILY DOUBLE!</h2>
         </div>
-      }
-
-      <div class="category">
-        {{ clue()!.categoryTitle }}
+        <div
+          class="category"
+          [appFitText]="clue.categoryTitle"
+          fitMode="line"
+          [fitMin]="26"
+          [fitMax]="56"
+        >{{ clue.categoryTitle }}</div>
+        @if (clue.responder; as responder) {
+          <div class="dd-responder">
+            <span class="dd-label">WAGERING:</span>
+            <span
+              class="dd-name"
+              [appFitText]="responder.name"
+              fitMode="line"
+              [fitMin]="24"
+              [fitMax]="52"
+            >{{ responder.name }}</span>
+            <span class="dd-sep" aria-hidden="true">·</span>
+            <span class="dd-score" [class.negative]="responder.score < 0">{{ responder.score | money }}</span>
+          </div>
+        }
+        <div class="clue-text awaiting-wager">Awaiting wager...</div>
       </div>
-
-      <div class="value">
-        ${{ clue()!.value }}
-      </div>
-
-      @if (!clue()!.waitingForWager) {
-        <div class="clue-text">
-          {{ clue()!.clueText }}
+    } @else {
+      <div class="clue-container" [class.is-daily-double]="clue.dailyDouble">
+        <div class="clue-header">
+          <div
+            class="category"
+            [appFitText]="clue.categoryTitle"
+            fitMode="line"
+            [fitMin]="22"
+            [fitMax]="46"
+          >{{ clue.categoryTitle }}</div>
+          @if (clue.dailyDouble) {
+            <div class="daily-double">
+              <h2>DAILY DOUBLE!</h2>
+            </div>
+          }
+          @if (clue.value !== null) {
+            <div class="value">{{ clue.value | money }}</div>
+          }
         </div>
-        @if (clue()!.media && !mediaFailed()) {
+
+        <div
+          class="clue-text"
+          aria-live="polite"
+          [appFitText]="clue.clueText"
+          [fitMin]="30"
+          [fitMax]="84"
+        >{{ clue.clueText }}</div>
+
+        @if (clue.media && !mediaFailed()) {
           <div class="clue-media">
-            @switch (clue()!.media!.type) {
+            @switch (clue.media.type) {
               @case ('image') {
                 <img
-                  [src]="clue()!.media!.url"
-                  [alt]="clue()!.media!.altText || 'Clue media'"
+                  [src]="clue.media.url"
+                  [alt]="clue.media.altText || 'Clue media'"
                   (error)="handleMediaError()"
                 />
               }
               @case ('audio') {
+                <!-- The host drives playback; the element itself is not shown. -->
+                <div class="audio-clue" [class.playing]="mediaPlaying()">
+                  <svg class="audio-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M4 9v6h4l5 4V5L8 9H4z" />
+                    <path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" />
+                  </svg>
+                  <span class="audio-label">Audio clue</span>
+                  <span class="audio-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                </div>
                 <audio
-                  controls
-                  [src]="clue()!.media!.url"
+                  #mediaEl
+                  preload="auto"
+                  [src]="clue.media.url"
                   aria-label="Clue audio"
                   (error)="handleMediaError()"
+                  (loadedmetadata)="onMediaReady()"
+                  (ended)="onMediaEnded()"
                 ></audio>
               }
               @case ('video') {
                 <video
-                  controls
-                  [src]="clue()!.media!.url"
+                  #mediaEl
+                  preload="auto"
+                  playsinline
+                  [src]="clue.media.url"
                   aria-label="Clue video"
                   (error)="handleMediaError()"
+                  (loadedmetadata)="onMediaReady()"
+                  (ended)="onMediaEnded()"
                 ></video>
               }
             }
+            @if (showSoundUnlock()) {
+              <button type="button" class="sound-unlock" data-testid="sound-unlock">
+                Click once to enable sound
+              </button>
+            }
           </div>
-        } @else if (clue()!.media && mediaFailed()) {
+        } @else if (clue.media && mediaFailed()) {
           <div class="media-fallback" role="status">Clue media is unavailable.</div>
         }
-      } @else {
-        <div class="clue-text awaiting-wager">
-          Awaiting wager...
-        </div>
-      }
 
-      @if (clue()!.showResponse) {
-        <div class="correct-response">
-          {{ clue()!.correctResponse }}
-        </div>
-      }
-    </div>
+        @if (clue.correctResponse) {
+          <div class="correct-response">
+            <span class="correct-label">Correct response</span>
+            <span
+              class="correct-text"
+              [appFitText]="clue.correctResponse"
+              fitMode="line"
+              [fitMin]="26"
+              [fitMax]="52"
+            >{{ clue.correctResponse }}</span>
+          </div>
+        }
+      </div>
+    }
   }
 </div>

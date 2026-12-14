@@ -1,93 +1,125 @@
+.buzz-rail {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 56px 14px;
+}
+
 .buzz-indicator {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  min-width: 520px;
+  flex: 0 0 auto;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 30px 0 22px;
+  border: 3px solid #fff1b8;
+  border-radius: 14px;
   background: linear-gradient(145deg, #f9d56b, #d99b16);
-  padding: 2.6rem 4.5rem;
-  border: 5px solid #fff1b8;
-  border-radius: 1.25rem;
-  box-shadow:
-    0 0 0 12px rgba(4, 12, 48, 0.82),
-    0 24px 70px rgba(0, 0, 0, 0.68);
-  z-index: 1000;
-  animation: buzzIn 0.3s ease-out;
-  
-  .buzz-content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-    
-    .buzz-icon {
-      font-size: 6rem;
-      animation: ring 0.5s ease-in-out infinite;
-    }
-    
-    .player-name {
-      font-size: 4rem;
-      font-weight: 900;
-      color: #07123f;
-      text-align: center;
+  color: var(--bd-ink);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  animation: buzz-in var(--dur-in) ease-out both;
+
+  .buzz-icon {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    fill: currentColor;
+  }
+
+  .player-name {
+    max-width: 980px;
+    height: 56px;
+    display: grid;
+    align-content: safe center;
+    overflow: hidden;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+  }
+}
+
+.buzzers-open {
+  flex: 0 0 auto;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 30px 0 24px;
+  border: 3px solid var(--bd-gold);
+  border-radius: 14px;
+  background: rgba(3, 10, 40, 0.8);
+  color: var(--bd-gold);
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  animation: buzz-in var(--dur-in) ease-out both;
+
+  .open-lamp {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--bd-gold);
+    box-shadow: 0 0 0 5px rgba(246, 201, 69, 0.28);
+  }
+}
+
+.response-countdown {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 22px;
+  border: 2px solid var(--bd-card-border);
+  border-radius: 999px;
+  background: rgba(3, 10, 40, 0.8);
+  overflow: hidden;
+
+  .countdown-bar {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--bd-gold-deep), var(--bd-gold));
+    transform-origin: left center;
+    animation-name: countdown-drain;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+  }
+
+  // Time is up: an empty, outlined track. No verdict is shown.
+  &.expired {
+    border-color: var(--bd-negative);
+    border-style: dashed;
+
+    .countdown-bar {
+      visibility: hidden;
     }
   }
 }
 
-@keyframes buzzIn {
+@keyframes buzz-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.8);
+    transform: translateY(14px);
   }
+}
+
+@keyframes countdown-drain {
+  from {
+    transform: scaleX(1);
+  }
+
   to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: scaleX(0);
   }
 }
 
-@keyframes ring {
-  0%, 100% {
-    transform: rotate(-15deg);
+@media (prefers-reduced-motion: reduce) {
+  .buzz-indicator,
+  .buzzers-open {
+    animation: none;
   }
-  50% {
-    transform: rotate(15deg);
-  }
-}
 
-// T070: Lockout indicator styles
-.lockout-indicator {
-  position: fixed;
-  bottom: 2rem;
-  right: 2rem;
-  background: rgba(255, 68, 68, 0.95);
-  padding: 1.5rem 2rem;
-  border-radius: 0.75rem;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
-  z-index: 999;
-  
-  .lockout-title {
-    font-size: 2rem;
-    font-weight: 700;
-    color: white;
-    margin-bottom: 0.75rem;
-    text-align: center;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-  }
-  
-  .lockout-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    
-    .lockout-player {
-      font-size: 1.5rem;
-      font-weight: 600;
-      color: white;
-      text-align: center;
-      padding: 0.5rem;
-      background: rgba(0, 0, 0, 0.3);
-      border-radius: 0.5rem;
-      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
-    }
+  // Stepped rather than removed: the countdown still carries information.
+  .response-countdown .countdown-bar {
+    animation-timing-function: steps(10, end);
   }
 }

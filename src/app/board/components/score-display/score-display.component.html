@@ -1,24 +1,62 @@
 <div class="score-display">
-  @for (player of players(); track player.id) {
+  @for (player of podiums(); track player.id) {
     <div
       class="player-score"
-      [class.locked-out]="isLockedOut(player.id)"
-      [class.control]="hasControl(player.id)"
+      role="group"
+      [class.control]="player.control"
+      [class.buzzed]="player.buzzed"
+      [class.locked-out]="player.lockedOut"
+      [class.responder]="player.responder"
+      [class.winner]="player.winner"
       [attr.data-player-id]="player.id"
-      [attr.aria-label]="player.name + (hasControl(player.id) ? ', has board control' : '')"
+      [attr.aria-label]="player.label"
     >
-      <div class="player-name">
-        {{ player.name }}
-        @if (hasControl(player.id)) {
-          <span class="control-badge">CONTROL</span>
-        }
-        @if (isLockedOut(player.id)) {
-          <span class="lockout-badge">🚫</span>
-        }
+      <span class="player-chip" [style.background]="player.color" aria-hidden="true"></span>
+      <div class="podium-main">
+        <div
+          class="player-name"
+          [appFitText]="player.name"
+          fitMode="line"
+          [fitMin]="18"
+          [fitMax]="34"
+        >{{ player.name }}</div>
+        <div class="podium-tags">
+          @if (player.winner) {
+            <span class="podium-tag tag-winner">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 2.5l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.7l-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8z" />
+              </svg>
+              WINNER
+            </span>
+          }
+          @if (player.buzzed) {
+            <span class="podium-tag tag-buzz">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 2a1.6 1.6 0 0 1 1.6 1.6v.6A6.2 6.2 0 0 1 18.2 10v4.2l1.9 2.9a.9.9 0 0 1-.8 1.4H4.7a.9.9 0 0 1-.8-1.4l1.9-2.9V10a6.2 6.2 0 0 1 4.6-5.8v-.6A1.6 1.6 0 0 1 12 2zm-2.4 18h4.8a2.4 2.4 0 0 1-4.8 0z" />
+              </svg>
+              BUZZ
+            </span>
+          }
+          @if (player.responder) {
+            <span class="podium-tag tag-responder">ANSWERING</span>
+          }
+          @if (player.control) {
+            <span class="podium-tag control-badge">CONTROL</span>
+          }
+          @if (player.lockedOut) {
+            <span class="podium-tag tag-out">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  fill-rule="evenodd"
+                  d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.6 12a7.4 7.4 0 0 1 11.9-5.9L6.1 16.5A7.4 7.4 0 0 1 4.6 12zm3.3 5.9L18.3 7.5A7.4 7.4 0 0 1 7.9 17.9z"
+                />
+              </svg>
+              OUT
+            </span>
+          }
+        </div>
       </div>
-      <div class="score" [class]="getScoreClass(player.score)">
-        {{ formatScore(player.score) }}
-      </div>
+      <div class="score" [class.negative]="player.score < 0">{{ player.score | money }}</div>
     </div>
   }
 </div>

@@ -57,13 +57,27 @@ Then:
 1. Open `http://127.0.0.1:4200/host`.
 2. Select **Open Board** in the host toolbar.
 3. Allow the popup if the browser blocks it, then move the board window to the
-   audience display and make it full screen.
-4. Keep keyboard focus on the host window during clue play; contestant buzz keys
-   are handled there.
+   audience display and make it full screen: double-click the board, or move the
+   pointer and use the fullscreen button that appears.
+4. Contestant buzz keys work while either the host or the board window has
+   keyboard focus. Keys typed into a host text field, and key presses combined
+   with Ctrl, Alt, or the Windows/Command key, never buzz.
 
 The **Open Board** button requests a 1920x1080 popup. Browser and operating-system
 window chrome may affect its initial size, so full-screen the audience window for
-the intended presentation.
+the intended presentation. Before a game is loaded the board shows a title card.
+
+To put the board on a projector or second display: in Chrome or Edge, allow the
+"manage windows on all your displays" prompt the first time and select **Open
+Board** again; the board then opens on the display the host is not using. If the
+prompt is dismissed or the browser does not support it, the board opens on the
+host's display as before: drag it to the projector. Either way, finish with the
+board's fullscreen button (move the pointer over the board to show it, or
+double-click the board).
+
+The chip beside **Open Board** reads **Board connected** or **Board not
+connected**. It changes as soon as the board window is closed, reloaded, or
+navigated away.
 
 ## Deploy to Cloudflare
 
@@ -191,12 +205,13 @@ Both a built-in selection and **Import JSON file** follow the same workflow:
 2. Configure two or three contestants with unique buzzer keys in **Player
    Setup**. Names, keys, and existing scores remain host-controlled.
 3. Review **Game Rules Configuration** and select **Apply Rules** after making
-   changes.
+   changes. See [Rules](#rules) below.
 4. Select **Load game** to commit the staged question content. An invalid
    roster blocks the load; the staged preview remains available. Replacing a
-   game that has progressed asks for confirmation.
-5. Select **Open Board**, then **Start Game** when ready. Loading prepares a
-   fresh Round 1; it does not start play.
+   game that has progressed asks for confirmation and states that scores and
+   progress are reset and that this cannot be undone.
+5. Select **Open Board**. Loading starts Round 1 directly (the board shows a
+   short round splash); there is no separate start step.
 
 After content loads, **Game setup** collapses so the live controls stay prominent.
 Select its summary at any time to reopen the content, contestant, and rules
@@ -221,7 +236,32 @@ A valid game set contains:
 - optional image, audio, or video media with a URL and optional alternative text
 
 Invalid JSON or content displays a validation message in the host rather than
-starting a partial game.
+starting a partial game. Every problem is listed in plain language with its
+position counted from one and the category name where there is one, for example
+`Round 1, category 1 "World Geography", clue 3: value must be a number` or
+`Unknown property "foo" at the top level`.
+
+A valid file can still carry **content warnings** in the preview. They never
+block **Load game**; they point at text the audience board will have to shrink:
+clues over 250 characters, a single unbroken word over 30 characters, category
+titles over 35 characters, and correct responses over 120 characters. The
+heading gives the count and each line gives the location.
+
+### Audio and video clues
+
+A clue with `media` of type `audio` or `video` is played from the host. The
+response desk shows **Play**, **Pause**, and **Restart** with the current state
+(**Not started**, **Playing on board**, **Paused**, **Finished**, or **Not playing on board** while the board cannot play it); image clues
+need no controls. Video is shown on the board in place of an image. The board has no player controls of its own, so nobody has to
+click in the audience window and the buzzer keys keep working. A reloaded board
+rejoins a playing clip at the position it has reached.
+
+Browsers only allow sound in a window that has been clicked once. If the board
+has not been clicked since it opened, it shows a small **Click once to enable
+sound** button and the host shows **Board could not play media.** Click anywhere
+in the board window; the clip then starts by itself. A media file that cannot be
+loaded shows **Clue media is unavailable.** on the board and is also reported in
+the response desk.
 
 ### Convert J-Archive HTML (developer CLI)
 
@@ -287,71 +327,178 @@ stub/local-server networking.
 
 1. The contestant shown with **CONTROL** chooses the next category and value; the
    host selects that tile in **Game Board**.
-2. The audience board switches to the clue. Buzzing opens automatically for a
-   regular clue. The host's **Response desk** immediately shows the clue and the
-   host-only correct response.
+2. The audience board switches to the clue. With the default rules buzzing
+   opens as soon as a regular clue is selected. With **Host opens buzzers
+   manually** on, buzzers stay closed while the host reads and open with
+   **Open buzzers** (Space or Alt+O); a key pressed too early briefly locks
+   that contestant out. The host's **Response desk** immediately shows the clue
+   and the host-only correct response.
 3. The first eligible contestant to press their configured key is locked in.
-   The response desk highlights that contestant and presents the two primary
-   adjudication actions.
-4. Select **Correct** to add the clue value, give that contestant control, mark
-   the clue used, and return to the board.
-5. Select **Incorrect** to apply the configured penalty. With the default rules,
-   the clue value is deducted, that contestant is locked out for the clue, and
-   buzzing reopens for another contestant in the same action. When every
-   contestant has been locked out, the clue closes automatically and is marked
-   used.
-6. Use **No response · close clue** to mark a clue used without changing a score;
-   it is available both after a buzz and while listening for one. While
-   listening, **Reset clue · clear lockouts** lets locked-out contestants buzz
-   again. Use **Release buzz**, **Clear lockouts**, or a contestant row under
-   **Score & control** when the host needs to correct the live state.
+   The response desk highlights that contestant, starts the response countdown,
+   and presents the two primary adjudication actions.
+4. Select **Correct** (Alt+C) to add the clue value, give that contestant
+   control, mark the clue used, and return to the board.
+5. Select **Incorrect** (Alt+X) to apply the configured penalty. With the
+   default rules, the clue value is deducted, that contestant is locked out for
+   the clue (shown as **OUT** on the board), and buzzing reopens for another
+   contestant in the same action. When every contestant has been locked out,
+   the clue closes automatically and is marked used.
+6. Use **No response** (Alt+N) to mark a clue used without changing a score; it
+   is available both after a buzz and while listening for one. **Release buzz**
+   (Alt+R) clears the current buzz, and **Clear lockouts** lets locked-out
+   contestants buzz again.
+7. Use **Cancel clue** (Escape) when a clue was opened by mistake. The tile
+   returns to the board unplayed and rulings made during that opening are
+   reversed. This also works for an accidentally opened Daily Double.
 
 Correct responses stay visible to the host in **Response desk** for the entire
-active clue. They remain hidden from the audience unless
-**Show Correct Response on Board** is enabled.
+active clue. They remain hidden from the audience unless **Show answer on
+board** is used for one clue or **Show Correct Response on Board** is enabled.
+
+With **Show Correct Response on Board** on, the action that finishes a clue
+(Correct, the last Incorrect, No response, or a Daily Double ruling) scores it
+and marks it played at once, but leaves the clue on the audience board with the
+correct response revealed. The response desk then shows one button, **Back to
+board** (it has focus, so Enter or Space works), which returns the board to the
+grid. **Undo** still reverses the ruling, before or after going back.
+
+When a clue closes under the mouse pointer, the response desk keeps its height
+until the pointer leaves it, so the score and control buttons below do not slide
+up to where you were just clicking. In addition, for about half a second after a
+ruling or after a clue closes, the score and control buttons in **Score &
+control** ignore mouse clicks, so the second click of an accidental double-click
+cannot change a score or move control.
+
+On a 1440x900 host display all three contestant rows stay in view during a clue,
+including a Daily Double. A **More below** marker appears at the bottom of the
+left column only when a contestant row is cut off (very long names).
+
+If the host window loses keyboard focus during a clue, the response desk says
+which case applies: **Board window has focus — buzzers work** (keys are relayed
+from the board) or **Buzzers inactive — click here** (another application has
+focus).
+
+### Response countdown
+
+After a buzz the host and the board show a countdown (10 seconds by default).
+The countdown never rules on its own and never changes a score. When it reaches
+zero the host sees a time-up notice with **Rule incorrect** and **Keep
+listening**; the ruling is always the host's.
+
+### Soundboard
+
+**Soundboard** in the toolbar opens the audio cues; they play on the host
+computer only. **Think Music** loops as a background bed: a sting such as
+**Correct Response** plays over it (the bed is turned down while the sting
+sounds) and does not stop it. Press a playing cue to stop just that cue. The
+toolbar pause and resume buttons and **Stop audio** act on everything that is
+playing. A cue that cannot be played is reported in the soundboard as **Could
+not play …** and marked **Failed**.
+
+### Undo and corrections
+
+- **Undo** in the toolbar (Ctrl+Z outside text fields) reverses the last host
+  action, including a ruling: the score, the clue, and control are restored.
+  The button names the action it will undo, with the contestant and amount
+  where there is one (for example **Undo: Correct – Al +$200**).
+- **Score & control** has quick add/subtract buttons for each contestant (the
+  step is the last played clue value) and a custom adjustment with an optional
+  note. One adjustment can be at most $100,000.
+- Manual adjustments are listed under **Recent clues** with their amount,
+  contestant, note, and time. **Void adjustment** removes one.
+- **Recent clues** lists played clues. **Fix** on a clue offers: flip a ruling
+  to correct or incorrect, void a ruling, credit a different contestant, or
+  return the clue to the board. Fixing an earlier clue re-scores it without
+  moving control.
+- Removing a contestant during a game asks for confirmation.
+- Confirmation dialogs open with **Cancel** focused, so Enter or Space never
+  confirms a destructive action by accident.
+
+Keyboard shortcuts act only in the active host window, never while typing in a
+field (except Escape in the response desk), and never while a menu or dialog is
+open. Buzzer keys are also ignored while a menu or dialog is open, including
+keys relayed from the board window.
 
 ### Daily Doubles
 
 A Daily Double belongs to the contestant currently in control and never opens
 normal buzzing.
 
-1. Select the Daily Double tile.
-2. Enter an integer wager in the displayed range and select **Set Wager**. The
-   minimum is $5; the maximum is the greater of the contestant's score and the
-   highest value in the current round.
+1. Select the Daily Double tile. The wager controls appear inside the response
+   desk. The responder defaults to the contestant in control; choosing a
+   different responder does not move control.
+2. Enter an integer wager in the displayed range and select **Set Wager** (or
+   press Enter). A wager outside the range is never accepted. The field starts empty; the **Min** and **Max** chips fill it.
+   The minimum is $5; the maximum is the greater of the contestant's score and
+   the highest value in the current round. **Edit wager** changes it any time
+   before the ruling.
 3. Read the clue and select **Correct** or **Incorrect**. The wager is added or
    deducted, the clue is marked used, and the board returns to the grid.
 
-Wagers are host-only unless **Show Wagers on Board** is enabled.
+The board names the wagering contestant. The wager amount is host-only unless
+**Show Wagers on Board** is enabled.
 
 ### Round transitions
 
-The **Advance** button becomes available after all 30 clues in the current round
-are used:
+**Advance** moves to the next round: Round 1 to Double Jeopardy (a fresh
+30-clue board), Double Jeopardy to Final Jeopardy. When every clue is played
+the board shows a round-complete plate and **Advance** proceeds directly; with
+unplayed clues left it asks for confirmation first.
 
-- Advancing from Round 1 starts Double Jeopardy with a fresh 30-clue board and
-  doubled default values.
-- Advancing from Double Jeopardy starts Final Jeopardy.
-
-The **Round 1** and **Round 2** toolbar buttons are direct operator controls. They
-start the selected round and reset that round's used-clue state, so use them
-deliberately during a live game.
+The **Game** menu holds the less frequent controls, each behind a confirmation:
+**Round 1**, **Round 2**, **Start Final Jeopardy**, **Reset scores**, and **New
+game**. Jumping to a round keeps the clues already played in it. Round jumps
+are unavailable while a clue is open.
 
 ### Final Jeopardy and the winner
 
-After entering Final Jeopardy, use the host's vertical workflow in order:
+Final Jeopardy opens on a title card; the category stays hidden until revealed.
+Use the host's workflow in order:
 
 1. **Reveal Category** sends the category to the audience board.
-2. Enter a wager from $0 through each contestant's current non-negative score,
-   then select **Confirm Wagers**.
+2. **Open Wagers**, enter a wager from $0 through each contestant's current
+   non-negative score, then select **Confirm Wagers**. A wager above the score
+   shows **Maximum wager is $X** and blocks **Confirm Wagers**. A wager can
+   still be edited afterwards; the edited value is the one scored. If a later
+   score correction leaves a confirmed wager above the score, the row shows a
+   warning instead of blocking.
 3. Select **Reveal Clue** and collect the contestants' written answers.
-4. Enter every response and select **Confirm Responses**.
-5. Mark every contestant **Correct** or **Incorrect**. Each wager is applied once.
-6. Select **Show Winner on Board** to replace the results view with the champion
-   display.
+4. Enter every response and select **Confirm Responses**. Typed responses are
+   saved as you type, so a host reload keeps them.
+5. Mark every contestant **Correct** or **Incorrect**. Nothing appears on the
+   board yet. A ruling can be flipped or cleared (**Clear ruling**) until the
+   winner is shown, and the score follows.
+6. Reveal each contestant on the board with that row's reveal button. Each
+   press reveals the next step (with the default rules: the ruling, then the
+   final score) until the button reads **Revealed**. Final scores do not appear
+   anywhere on the board before this.
+7. Select **Show correct response on board** when ready.
+8. Select **Show Winner on Board**. An exact tie for first place shows
+   co-champions.
+
+During Final, the **Score corrections** panel in the left column provides the
+same score adjustments and recent-clue fixes as during the rounds. **Reset
+scores** during Final returns Final to the wager stage (the category stays
+revealed) so wagers are collected again against the new scores.
 
 The display settings can keep Final wagers and responses host-only or include
 them in the audience reveal.
+
+## Rules
+
+**Game Rules Configuration** offers:
+
+- **Wrong Answer Subtracts Value** (on)
+- **Lock Out Wrong Responder** (on)
+- **Host opens buzzers manually** (off)
+- **Response Timeout (seconds)** (10; empty or 0 hides the countdown)
+- **Show Correct Response on Board** (off)
+- **Show Wagers on Board** (off)
+- **Show Responses on Board (Final Jeopardy)** (off)
+
+Changes take effect with **Apply Rules**. The former **Allow Negative Scores**,
+**Buzzer Timeout**, and custom clue-value settings were removed: scores may
+always go negative, and clue values come from the loaded game set.
 
 ## Synchronization and recovery
 
@@ -364,6 +511,21 @@ serialized local snapshot is also available as a recovery fallback.
 If synchronization is lost, confirm that both pages use the same origin and
 browser profile, keep the host open, and reopen the audience window with
 **Open Board**.
+
+### Host reload and session resume
+
+The host saves the game in the browser's local storage after every change.
+Reloading or closing the host during a game prompts for confirmation. When the
+host opens again and finds a saved game, it offers **Resume game** (scores,
+played clues, the game's own rules, and the undo history are restored) or
+**Start fresh** (the saved game is discarded). The board shows nothing new
+until the choice is made.
+
+Only one host window controls a game. A second `/host` tab in the same browser
+profile is **Read-only**: it mirrors the game and cannot change it. **Take
+over** makes that tab the controlling host. If the controlling window closes or
+stops responding, the read-only tab says **Host window closed** and offers
+**Take over this game**; it never takes over by itself.
 
 ## Verification
 
@@ -382,11 +544,12 @@ npm run verify
   jsdom and deterministic archive-tooling tests in Node.
 - `test:archive` covers original HTML conversion, validation failures, CLI
   arguments, safe file publication, and bounded network failures.
-- `test:e2e` runs 16 Playwright tests covering setup, popup synchronization,
+- `test:e2e` runs 48 Playwright tests covering setup, popup synchronization,
   reload recovery, scoring, control, Daily Doubles, round transitions, Final
-  Jeopardy, media fallbacks, original archive-CLI file import, accessibility, and
-  the approved presentation states.
-- `test:visual` compares ten named host and board states with committed
+  Jeopardy, undo and corrections, host session resume and the read-only second
+  host, buzzer input, the Game menu, long content, media fallbacks, original
+  archive-CLI file import, accessibility, and the approved presentation states.
+- `test:visual` compares seventeen named host and board states with committed
   screenshots at the required viewports.
 - `test:receipt` plays all 60 clues and Final Jeopardy, announces a winner, and
   records screenshots, a trace, both page videos, and an HTML report.
@@ -406,7 +569,7 @@ The latest verification artifacts are written to:
 
 - `playwright-report/index.html` — self-contained HTML report
 - `test-results/` — traces, screenshots, videos, and test attachments
-- `e2e/visual.spec.ts-snapshots/` — ten committed visual baselines
+- `e2e/visual.spec.ts-snapshots/` — seventeen committed visual baselines
 
 Playwright clears its generated output at the start of a run. Run
 `npm run test:receipt` last when you want the complete-game evidence to remain in

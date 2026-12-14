@@ -6,14 +6,23 @@ import { Player } from '../models/player.model';
 import { GameState } from '../models/game-state.model';
 
 /**
- * Get highest value on current board
+ * Get highest value on current board: the largest clue value in the current
+ * round of the loaded game set. Falls back to the (deprecated) rule values when
+ * no board round is loaded.
  */
 export function getHighestBoardValue(gameState: GameState): number {
-  const round = gameState.currentRound;
-  const values = round === 'round1' 
-    ? gameState.rules.round1Values 
-    : gameState.rules.round2Values;
-  return Math.max(...values);
+  const roundType = gameState.currentRound;
+  const round = roundType === 'final' ? null : gameState.gameSet?.[roundType];
+  if (round && 'categories' in round) {
+    const values = round.categories.flatMap(category => category.clues.map(clue => clue.value));
+    if (values.length > 0) {
+      return Math.max(...values);
+    }
+  }
+
+  const fallback =
+    roundType === 'round1' ? gameState.rules.round1Values : gameState.rules.round2Values;
+  return fallback.length > 0 ? Math.max(...fallback) : 0;
 }
 
 /**

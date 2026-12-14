@@ -1,194 +1,307 @@
-<div class="final-jeopardy-container">
-  <mat-card class="final-jeopardy-card">
-    <mat-card-header>
-      <mat-card-title>
-        <mat-icon>emoji_events</mat-icon>
-        Final Jeopardy
-      </mat-card-title>
-    </mat-card-header>
-
-    <mat-card-content>
-      @if (!gameState?.finalJeopardyState) {
-        <!-- Start Final Jeopardy -->
-        <div class="start-section">
-          <p>Ready to begin Final Jeopardy?</p>
-          <button mat-raised-button color="primary" (click)="startFinalJeopardy()">
-            Start Final Jeopardy
-          </button>
-        </div>
-      } @else {
-        <mat-vertical-stepper [linear]="false" [selectedIndex]="selectedStepIndex">
-
-          <!-- Step 1: Category Reveal -->
-          <mat-step [completed]="categoryRevealed">
-            <ng-template matStepLabel>Reveal Category</ng-template>
-            <div class="step-content">
-              <h3>Category: {{ finalCategory }}</h3>
-              @if (!categoryRevealed) {
-                <p>Click below to reveal category to contestants</p>
-                <button mat-raised-button color="primary" (click)="revealCategory()" matStepperNext>
-                  Reveal Category
-                </button>
-              }
-            </div>
-          </mat-step>
-
-          <!-- Step 2: Collect Wagers -->
-          <mat-step [completed]="wagersCollected">
-            <ng-template matStepLabel>Collect Wagers</ng-template>
-            <div class="step-content">
-              <form [formGroup]="wagerForm">
-                @for (player of gameState?.players || []; track player.id) {
-                  <mat-form-field appearance="outline" class="wager-field">
-                    <mat-label>{{ player.name }} Wager (Max: ${{ getMaxWager(player) }})</mat-label>
-                    <input
-                      matInput
-                      type="number"
-                      [formControlName]="player.id"
-                      [min]="0"
-                      [max]="getMaxWager(player)"
-                    />
-                    <mat-hint>Score: ${{ player.score }}</mat-hint>
-                    @if (wagerForm.get(player.id)?.invalid && wagerForm.get(player.id)?.touched) {
-                      <mat-error>Invalid wager (0 to {{ getMaxWager(player) }})</mat-error>
-                    }
-                  </mat-form-field>
+<section class="final-workspace" aria-labelledby="final-workspace-title">
+  @if (!final()) {
+    <div class="final-start">
+      <h2 id="final-workspace-title" class="final-title">Final Jeopardy</h2>
+      <p>Final Jeopardy has not started. Starting it puts the Final title card on the board.</p>
+      <button matButton="filled" type="button" (click)="startFinalJeopardy()">
+        Start Final Jeopardy
+      </button>
+    </div>
+  } @else {
+    <header class="final-header">
+      <div class="final-heading">
+        <h2 id="final-workspace-title" class="final-title">Final Jeopardy</h2>
+        <ol class="stage-track" aria-label="Final Jeopardy stages">
+          @for (item of stages; track item.id; let i = $index) {
+            <li
+              class="stage"
+              [class.done]="stageState(i) === 'done'"
+              [class.current]="stageState(i) === 'current'"
+              [attr.aria-current]="stageState(i) === 'current' ? 'step' : null"
+            >
+              <span class="stage-number" aria-hidden="true">
+                @if (stageState(i) === 'done') {
+                  <mat-icon>check</mat-icon>
+                } @else {
+                  {{ i + 1 }}
                 }
-              </form>
-              @if (!wagersCollected) {
-                <button
-                  mat-raised-button
-                  color="primary"
-                  (click)="collectWagers()"
-                  matStepperNext
-                  [disabled]="wagerForm.invalid"
-                >
-                  Confirm Wagers
-                </button>
-              }
-            </div>
-          </mat-step>
+              </span>
+              <span class="stage-label">{{ item.label }}</span>
+            </li>
+          }
+        </ol>
+      </div>
 
-          <!-- Step 3: Reveal Clue -->
-          <mat-step [completed]="clueRevealed">
-            <ng-template matStepLabel>Reveal Clue</ng-template>
-            <div class="step-content">
-              <div class="clue-section">
-                <h4>{{ finalCategory }}</h4>
-                <p class="clue-text">{{ finalClue }}</p>
-              </div>
-              @if (!clueRevealed) {
-                <button mat-raised-button color="primary" (click)="revealClue()" matStepperNext>
-                  Reveal Clue
-                </button>
-              }
-            </div>
-          </mat-step>
-
-          <!-- Step 4: Collect Responses -->
-          <mat-step [completed]="responsesCollected">
-            <ng-template matStepLabel>Collect Responses</ng-template>
-            <div class="step-content">
-              <form [formGroup]="responseForm">
-                @for (player of gameState?.players || []; track player.id) {
-                  <mat-form-field appearance="outline" class="response-field">
-                    <mat-label>{{ player.name }}'s Response</mat-label>
-                    <input
-                      matInput
-                      type="text"
-                      [formControlName]="player.id"
-                    />
-                  </mat-form-field>
-                }
-              </form>
-              @if (!responsesCollected) {
-                <button
-                  mat-raised-button
-                  color="primary"
-                  (click)="collectResponses()"
-                  matStepperNext
-                  [disabled]="responseForm.invalid"
-                >
-                  Confirm Responses
-                </button>
-              }
-            </div>
-          </mat-step>
-
-          <!-- Step 5: Adjudicate -->
-          <mat-step>
-            <ng-template matStepLabel>Adjudicate & Reveal</ng-template>
-            <div class="step-content">
-              <div class="correct-response-section">
-                <h4>Correct Response:</h4>
-                <p class="correct-response">{{ correctResponse }}</p>
-              </div>
-
-              <div class="adjudication-section">
-                @for (player of gameState?.players || []; track player.id) {
-                  <div class="player-adjudication">
-                    <h5>{{ player.name }}</h5>
-                    <p><strong>Response:</strong> {{ responseForm.get(player.id)?.value }}</p>
-                    <p><strong>Wager:</strong> ${{ wagerForm.get(player.id)?.value }}</p>
-
-                    <div class="adjudication-buttons">
-                      <button
-                        mat-raised-button
-                        color="primary"
-                        (click)="adjudicateResponse(player.id, true)"
-                        [disabled]="isAdjudicated(player.id)"
-                      >
-                        <mat-icon>check_circle</mat-icon>
-                        Correct
-                      </button>
-                      <button
-                        mat-raised-button
-                        color="warn"
-                        (click)="adjudicateResponse(player.id, false)"
-                        [disabled]="isAdjudicated(player.id)"
-                      >
-                        <mat-icon>cancel</mat-icon>
-                        Incorrect
-                      </button>
-                    </div>
-
-                    @if (isAdjudicated(player.id)) {
-                      <p class="adjudication-result">
-                        <mat-icon [class.correct]="getAdjudicationResult(player.id)" [class.incorrect]="!getAdjudicationResult(player.id)">
-                          {{ getAdjudicationResult(player.id) ? 'check_circle' : 'cancel' }}
-                        </mat-icon>
-                        {{ getAdjudicationResult(player.id) ? 'Correct' : 'Incorrect' }}
-                      </p>
-                    }
-
-                    <p><strong>Final Score:</strong> ${{ player.score }}</p>
-                  </div>
-                }
-              </div>
-
-              @if (winner) {
-                <div class="winner-announcement">
-                  <h2>
-                    <mat-icon>emoji_events</mat-icon>
-                    Winner: {{ winner.name }}
-                  </h2>
-                  <p class="winner-score">Final Score: ${{ winner.score }}</p>
-                </div>
-              }
-
+      <div class="stage-action">
+        <p class="stage-hint" aria-live="polite">{{ stageHint() }}</p>
+        <div class="stage-buttons">
+          @switch (stage()) {
+            @case ('intro') {
+              <button matButton="filled" type="button" class="primary-action" (click)="revealCategory()">
+                Reveal Category
+              </button>
+            }
+            @case ('category') {
+              <button matButton="filled" type="button" class="primary-action" (click)="openWagers()">
+                Open Wagers
+              </button>
+            }
+            @case ('wagers') {
               <button
-                mat-raised-button
-                color="accent"
-                (click)="revealResults()"
-                [disabled]="!allPlayersAdjudicated"
+                matButton="filled"
+                type="button"
+                class="primary-action"
+                [disabled]="!wagersReady()"
+                (click)="confirmWagers()"
+              >
+                Confirm Wagers
+              </button>
+            }
+            @case ('clue') {
+              <button matButton="filled" type="button" class="primary-action" (click)="revealClue()">
+                Reveal Clue
+              </button>
+            }
+            @case ('responses') {
+              <button
+                matButton="filled"
+                type="button"
+                class="primary-action"
+                (click)="confirmResponses()"
+              >
+                Confirm Responses
+              </button>
+            }
+            @case ('reveal') {
+              <button
+                matButton="outlined"
+                type="button"
+                class="host-btn-quiet"
+                [disabled]="correctResponseOnBoard()"
+                (click)="showCorrectResponse()"
+              >
+                {{
+                  correctResponseOnBoard()
+                    ? 'Correct response is on board'
+                    : 'Show correct response on board'
+                }}
+              </button>
+              <button
+                matButton="filled"
+                type="button"
+                class="primary-action"
+                [disabled]="!allRuled()"
+                (click)="showWinner()"
               >
                 Show Winner on Board
               </button>
-            </div>
-          </mat-step>
+            }
+            @case ('winner') {
+              <span class="winner-shown">
+                <mat-icon aria-hidden="true">emoji_events</mat-icon>
+                Winner is on the board
+              </span>
+            }
+          }
+        </div>
+      </div>
+    </header>
 
-        </mat-vertical-stepper>
+    <div class="final-clue" data-testid="final-answer-key">
+      <div class="clue-item category">
+        <span class="clue-label">Category</span>
+        <span class="clue-value">{{ category() }}</span>
+      </div>
+      <div class="clue-item clue">
+        <span class="clue-label">Clue</span>
+        <span class="clue-value">{{ clueText() }}</span>
+      </div>
+      <div class="clue-item answer">
+        <span class="clue-label">Correct response · host only</span>
+        <span class="clue-value">{{ correctResponse() }}</span>
+      </div>
+    </div>
+
+    <div class="final-table">
+      <div class="final-row final-row-head" aria-hidden="true">
+        <span>Player</span>
+        <span class="num">Score</span>
+        <span>Wager</span>
+        <span>Response</span>
+        <span>Ruling</span>
+        <span>Board reveal</span>
+        <span class="num">Result</span>
+      </div>
+
+      @for (row of rows(); track row.player.id) {
+        <div
+          class="final-row player-adjudication"
+          role="group"
+          [attr.aria-label]="row.player.name"
+          [attr.data-player-id]="row.player.id"
+          [class.ruled-correct]="row.ruling === true"
+          [class.ruled-incorrect]="row.ruling === false"
+        >
+          <div class="cell cell-player">
+            <span class="player-dot" [style.background]="row.player.color" aria-hidden="true"></span>
+            <span class="player-name">{{ row.player.name }}</span>
+          </div>
+
+          <div class="cell cell-score num">
+            <span class="cell-label">Score</span>
+            <span class="score" [class.negative]="row.baseScore < 0">{{ row.baseScore | money }}</span>
+          </div>
+
+          <div class="cell cell-wager">
+            <span class="cell-label">Wager</span>
+            <span class="money-input" [class.invalid]="row.wagerError" [class.warn]="row.wagerWarning">
+              <span class="money-prefix" aria-hidden="true">$</span>
+              <input
+                type="number"
+                inputmode="numeric"
+                min="0"
+                step="1"
+                autocomplete="off"
+                [attr.aria-label]="row.player.name + ' Wager'"
+                [attr.aria-invalid]="row.wagerError ? 'true' : null"
+                [attr.aria-describedby]="'final-wager-note-' + row.player.id"
+                [value]="row.wagerDraft"
+                [disabled]="!wagersEditable() || row.wagerLocked"
+                (input)="onWagerInput(row.player.id, $any($event.target).value)"
+                (change)="commitWager(row)"
+              />
+            </span>
+            <span class="cell-note" [id]="'final-wager-note-' + row.player.id">
+              @if (row.wagerError) {
+                <span class="note-error" role="alert">{{ row.wagerError }}</span>
+              } @else if (row.wagerWarning) {
+                <span class="note-warning" role="status">
+                  <mat-icon aria-hidden="true">warning</mat-icon>{{ row.wagerWarning }}
+                </span>
+              } @else if (row.wagerLocked && stage() !== 'winner') {
+                <span class="note-muted">Clear ruling to edit</span>
+              }
+            </span>
+          </div>
+
+          <div class="cell cell-response">
+            <span class="cell-label">Response</span>
+            <input
+              type="text"
+              class="text-input"
+              autocomplete="off"
+              spellcheck="false"
+              [attr.aria-label]="row.player.name + '\'s Response'"
+              [value]="row.responseDraft"
+              [disabled]="!responsesEditable()"
+              (input)="onResponseInput(row.player.id, $any($event.target).value)"
+              (change)="commitResponse(row)"
+            />
+          </div>
+
+          <div class="cell cell-ruling">
+            <span class="cell-label">Ruling</span>
+            <div class="ruling-buttons">
+              <button
+                type="button"
+                [matButton]="row.ruling === true ? 'filled' : 'outlined'"
+                class="host-btn-success ruling-btn"
+                [attr.aria-pressed]="row.ruling === true"
+                [disabled]="!rulingEnabled()"
+                (click)="rule(row, true)"
+              >
+                Correct
+              </button>
+              <button
+                type="button"
+                [matButton]="row.ruling === false ? 'filled' : 'outlined'"
+                class="host-btn-danger ruling-btn"
+                [attr.aria-pressed]="row.ruling === false"
+                [disabled]="!rulingEnabled()"
+                (click)="rule(row, false)"
+              >
+                Incorrect
+              </button>
+              <button
+                type="button"
+                matIconButton
+                class="host-btn-quiet clear-ruling"
+                [attr.aria-label]="'Clear ruling for ' + row.player.name"
+                title="Clear ruling"
+                [disabled]="!rulingEnabled() || row.ruling === null"
+                (click)="rule(row, null)"
+              >
+                <mat-icon>backspace</mat-icon>
+              </button>
+            </div>
+          </div>
+
+          <div class="cell cell-reveal">
+            <span class="cell-label">Board reveal</span>
+            <div class="reveal-controls">
+              <button
+                type="button"
+                matButton="tonal"
+                class="reveal-next"
+                data-testid="final-reveal-next"
+                [attr.aria-label]="
+                  row.nextReveal
+                    ? 'Reveal next for ' + row.player.name + ': ' + row.nextReveal
+                    : row.player.name + ' fully revealed'
+                "
+                [disabled]="!rulingEnabled() || !row.canRevealNext"
+                (click)="revealNext(row)"
+              >
+                {{ row.nextRevealLabel }}
+              </button>
+              <button
+                type="button"
+                matIconButton
+                class="host-btn-quiet hide-reveal"
+                [attr.aria-label]="'Hide ' + row.player.name + ' on board'"
+                title="Hide on board"
+                [disabled]="!rulingEnabled() || row.revealStep === 'none'"
+                (click)="hideReveal(row)"
+              >
+                <mat-icon>visibility_off</mat-icon>
+              </button>
+            </div>
+            <span class="cell-note note-muted reveal-status">
+              @if (rulingEnabled() && row.nextReveal && !row.canRevealNext) {
+                Rule first
+              } @else {
+                {{ revealStatus(row.revealStep) }}
+              }
+            </span>
+          </div>
+
+          <div class="cell cell-result num">
+            <span class="cell-label">Result</span>
+            @if (row.result !== null) {
+              <span class="result" [class.negative]="row.result < 0">{{ row.result | money }}</span>
+              <span class="cell-note note-muted">
+                {{ (row.ruling ? row.wager ?? 0 : -(row.wager ?? 0)) | money: 'always' }}
+              </span>
+            } @else if (row.ifCorrect !== null && row.ifIncorrect !== null) {
+              <span class="projection">
+                <span class="projection-up">✓ {{ row.ifCorrect | money }}</span>
+                <span class="projection-down">✗ {{ row.ifIncorrect | money }}</span>
+              </span>
+            } @else {
+              <span class="result pending">—</span>
+            }
+          </div>
+        </div>
+      } @empty {
+        <p class="final-empty">No players. Add players in Game setup.</p>
       }
-    </mat-card-content>
-  </mat-card>
-</div>
+    </div>
+
+    @if (outcome(); as result) {
+      <p class="final-outcome" [class.tie]="result.tie" role="status">
+        <mat-icon aria-hidden="true">{{ result.tie ? 'balance' : 'emoji_events' }}</mat-icon>
+        {{ result.text }}
+      </p>
+    }
+  }
+</section>

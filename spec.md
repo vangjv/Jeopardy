@@ -81,7 +81,25 @@ Host configures:
 
   * **Correct** → add clue value
   * **Incorrect** → subtract clue value (MVP default), optionally lock out that player until reset
-  * **No response / time** → host can reveal correct response and reopen buzz (optional)
+  * **No response / time** → host can reveal correct response and reopen buzz (optional);
+    an expired response countdown never rules by itself
+
+* **Clue-ending action with "Show correct response on board" ON**: the action
+  that finishes a clue (Correct, last Incorrect, No response, a Daily Double
+  ruling) scores it and marks it used immediately but keeps the clue on the
+  board with the correct response revealed (the clue is *settled*: no buzzing,
+  no further ruling). The host's primary action is then **Back to board**,
+  which removes the clue from the board. Back to board is not an undo step;
+  Undo reverses the ruling before or after it. With the rule OFF the clue
+  closes on the ruling.
+* **Media clues**: audio and video clues are played from the host (Play /
+  Pause / Restart in the response desk); the transport (`status`, `positionMs`,
+  `startedAt`) is part of the active clue in the authoritative state. The board
+  has no native media controls and follows the state, including after a
+  reload. Image clues need no transport. If the browser refuses playback
+  (autoplay policy) the board shows "Click once to enable sound" and reports
+  the refusal to the host; an unloadable file shows "Clue media is
+  unavailable." (`role="status"`) and is also reported.
 
 ### D. Control of board
 
@@ -98,6 +116,8 @@ When a Daily Double clue is selected:
 
   * Minimum: $5 (or configurable)
   * Maximum: the player’s score or the highest value on the board (Jeopardy rule variant; configurable)
+  * The range is enforced by the state transition itself: no caller can commit
+    an out-of-range wager
 * Host marks response correct/incorrect:
 
   * Correct → add wager
@@ -111,14 +131,27 @@ When a Daily Double clue is selected:
 
 ### G. Final Jeopardy (MVP support)
 
-1. Board shows Final category.
-2. Host enters wagers for each player (host-only).
+1. Board shows a Final title card; the category stays hidden until the host
+   reveals it.
+2. Host enters wagers for each player (host-only). A wager above
+   `max(score, 0)` blocks "Confirm Wagers". A wager may be edited after
+   confirmation; the edited value is the one scored. A confirmed wager that a
+   later score correction leaves above the score is flagged with a warning
+   (not blocked).
 3. Board displays final clue text.
-4. Host collects responses (host-only) and then reveals:
+4. Host collects responses (host-only). Typed text is stored shortly after
+   the host stops typing (no undo step per keystroke), so a host reload keeps it.
+5. Host marks each player correct/incorrect. Rulings are applied to the scores
+   but nothing is shown on the board yet; a ruling can be flipped or cleared
+   until the winner is shown.
+6. Staged reveal, controlled by the host: per player, the response and wager
+   (when the display rules enable them), the ruling, then the final score; and
+   separately the correct response. The board shows no ruling or final score
+   before its reveal step.
+7. Host shows the winner. An exact tie for first place shows co-champions.
 
-   * player responses (optional on board)
-   * correct response
-5. Host marks each player correct/incorrect; apply wagers; show final scores and winner.
+Resetting scores during Final returns Final to the wager stage (category still
+revealed), clearing wagers, responses and rulings.
 
 ---
 
@@ -135,7 +168,13 @@ When a Daily Double clue is selected:
 
    * select game set / round
    * category/clue editor (optional)
-   * validation warnings panel
+   * validation errors in operator language: one-based positions, category
+     names, the name of any unknown property, and the complete list
+   * non-blocking content warnings in the preview (count and location): clue
+     text over 250 characters, an unbroken word over 30, a category title over
+     35, a correct response over 120
+   * replacing a game in progress is confirmed in the host dialog, which states
+     that scores and progress are reset and that it cannot be undone
 3. **Round Control**
 
    * start round / next round / final
@@ -153,12 +192,41 @@ When a Daily Double clue is selected:
    * adjudication
 6. **Score Control**
 
-   * manual score adjustment
-   * undo last action (nice-to-have)
+   * manual score adjustment (at most $100,000 per adjustment, optional note);
+     adjustments are listed with amount, player, note and time and can be voided
+   * undo last action; the label names the player and amount where known
+     ("Correct – Al +$200")
+   * when a clue closes (or settles) under the pointer the response desk keeps
+     its height until the pointer leaves it, so no other control moves under
+     the pointer; additionally score-adjust and control buttons ignore pointer
+     clicks for 600 ms after a ruling or a clue closing (double-click guard)
+   * at 1440x900 every contestant row is visible during a clue, including a
+     Daily Double, with ordinary names; a "More below" marker appears only when
+     a contestant row is cut off
+   * while the resume dialog is showing (or the host is read-only) the content
+     import control is inert and ignores files, library choices and Load game
+   * confirmation dialogs open with Cancel focused
 7. **Board Control**
 
    * mark clue as used/unused (admin override)
    * set current control player
+
+8. **Audio (soundboard)**
+
+   * looped background cues (think music) and one-shot stings are separate
+     layers: a sting plays over the bed (ducked) without stopping it
+   * pause, resume and "Stop audio" act on every playing cue
+   * a cue that fails to play is reported in the soundboard
+9. **Board window**
+
+   * "Open Board" uses the Window Management API, when available and permitted,
+     to open the board on a display other than the host's; otherwise it opens
+     at the legacy position. It never waits for the permission prompt and the
+     pop-up-blocked alert is unchanged
+   * when the host window loses focus during a clue, the desk distinguishes
+     "board window has focus (buzzers work)" from "buzzers inactive"
+   * a read-only host tab whose controlling window has closed or stopped
+     responding says so and offers "Take over this game" (never automatic)
 
 ### Host-only visibility
 
@@ -231,6 +299,9 @@ Board → host (optional)
 
 * `BOARD_READY`
 * `RESYNC_REQUEST`
+* `BOARD_HEARTBEAT` (`visible`, `focused`)
+* `BOARD_MEDIA_STATUS` (`playing` / `blocked` / `failed` / `ended` for the
+  active clue's media)
 
 ---
 
@@ -246,6 +317,8 @@ Board → host (optional)
   * reset buzz lock
   * clear lockouts
   * disable buzzing (Daily Double / pre-read)
+* buzzer keys are ignored while a host menu or dialog is open, including keys
+  relayed from the board window
 
 ---
 
@@ -264,10 +337,11 @@ Add host-configurable options (defaults in parentheses):
 * Timeouts:
 
   * clue buzz window seconds (optional)
-  * response time seconds (10-second default; 0 or empty disables the timeout)
-  * if a contestant does not answer before their response timeout, automatically
-    adjudicate the buzz as incorrect, including the configured score deduction,
-    wrong-responder lockout, and incorrect-response sound
+  * response time seconds (10-second default; 0 or empty hides the countdown)
+  * the response countdown is advisory: it is shown on the host and the board
+    and never adjudicates. When it expires the host is offered "Rule incorrect"
+    or "Keep listening"; no score, lockout, or clue state changes until the
+    host rules
 
 ---
 

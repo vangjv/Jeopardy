@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { GameState } from '../../../shared/models/game-state.model';
 import { GameStateService } from '../../../shared/services/game-state.service';
 import { ValidationService } from '../../../shared/services/validation.service';
+import { HostConfirmService } from '../../ui/confirm.service';
 import { BUILT_IN_GAME_LIBRARY } from './built-in-game-library';
 import { GameImportComponent } from './game-import.component';
 
@@ -14,6 +15,7 @@ describe('GameImportComponent', () => {
   ];
   let state: GameState;
   let initializeGame: ReturnType<typeof vi.fn>;
+  let confirm: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     state = {
@@ -26,6 +28,7 @@ describe('GameImportComponent', () => {
       finalJeopardyState: null,
     } as unknown as GameState;
     initializeGame = vi.fn();
+    confirm = vi.fn().mockResolvedValue(false);
     await TestBed.configureTestingModule({
       imports: [GameImportComponent],
       providers: [
@@ -37,6 +40,7 @@ describe('GameImportComponent', () => {
             initializeGame,
           },
         },
+        { provide: HostConfirmService, useValue: { confirm } },
       ],
     }).compileComponents();
   });
@@ -61,6 +65,43 @@ describe('GameImportComponent', () => {
     expect(click).toHaveBeenCalledTimes(1);
     expect(input.accept).toBe('.json');
     expect(input.multiple).toBe(false);
+  });
+
+  it('ignores a file, a library choice and Load game while it is inert (resume dialog, read-only host)', async () => {
+    const fixture = createComponent();
+    const element: HTMLElement = fixture.nativeElement;
+    const input = element.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const read = vi.spyOn(FileReader.prototype, 'readAsText');
+    const wrapper = document.createElement('div');
+    element.replaceWith(wrapper);
+    wrapper.appendChild(element);
+    wrapper.setAttribute('inert', '');
+
+    Object.defineProperty(input, 'files', {
+      configurable: true,
+      value: [new File(['{}'], 'game.json', { type: 'application/json' })],
+    });
+    input.dispatchEvent(new Event('change'));
+    element.querySelector<HTMLButtonElement>('.library-entry')!.click();
+    fixture.detectChanges();
+    expect(read).not.toHaveBeenCalled();
+    expect(element.querySelector('.preview')).toBeNull();
+
+    // Not inert: the same library choice stages a preview...
+    wrapper.removeAttribute('inert');
+    element.querySelector<HTMLButtonElement>('.library-entry')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.preview')).not.toBeNull();
+
+    // ...but Load game does nothing once the control is inert again.
+    wrapper.setAttribute('inert', '');
+    const load = Array.from(element.querySelectorAll('button')).find(candidate =>
+      candidate.textContent?.includes('Load game'),
+    )!;
+    load.click();
+    await fixture.whenStable();
+    expect(initializeGame).not.toHaveBeenCalled();
+    wrapper.replaceWith(element);
   });
 
   it('treats picker cancellation as a no-op', () => {
@@ -179,7 +220,7 @@ describe('GameImportComponent', () => {
     expect(initializeGame.mock.calls[0][1]).toBe(BUILT_IN_GAME_LIBRARY[0].game);
   });
 
-  it('cancels preview without mutating live state and protects in-progress replacement', () => {
+  it('cancels preview without mutating live state and protects in-progress replacement', async () => {
     const fixture = createComponent();
     const element: HTMLElement = fixture.nativeElement;
     element.querySelector('.library-entry')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -192,11 +233,65 @@ describe('GameImportComponent', () => {
     element.querySelector('.library-entry')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
     state = { ...state, gameSet: BUILT_IN_GAME_LIBRARY[0].game, usedClueIds: new Set(['clue-1']) };
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const nativeConfirm = vi.spyOn(window, 'confirm');
     element.querySelector<HTMLButtonElement>('.preview-actions button:last-child')!.click();
-    expect(window.confirm).toHaveBeenCalledOnce();
+    await Promise.resolve();
+    expect(nativeConfirm).not.toHaveBeenCalled();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(confirm.mock.calls[0][0].body).toContain('every score returns to $0');
+    expect(confirm.mock.calls[0][0].body).toContain('cannot be undone');
     expect(initializeGame).not.toHaveBeenCalled();
+
+    confirm.mockResolvedValue(true);
+    element.querySelector<HTMLButtonElement>('.preview-actions button:last-child')!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(initializeGame).toHaveBeenCalledOnce();
     vi.restoreAllMocks();
+  });
+
+  it('lists every validation problem in operator language', async () => {
+    const fixture = createComponent();
+    const element: HTMLElement = fixture.nativeElement;
+    const game = JSON.parse(JSON.stringify(BUILT_IN_GAME_LIBRARY[0].game));
+    game.foo = 1;
+    game.round1.categories[0].clues[2].value = 'two hundred';
+    delete game.round2.categories[1].clues[0].clueText;
+    const input = element.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const file = new File([JSON.stringify(game)], 'bad.json', { type: 'application/json' });
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new Event('change'));
+    await new Promise(resolve => setTimeout(resolve, 20));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const alert = element.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain('Validation failed: 3 problems in "bad.json"');
+    const items = Array.from(alert.querySelectorAll('li')).map(item => item.textContent?.trim());
+    expect(items).toHaveLength(3);
+    expect(items).toContain('Unknown property "foo" at the top level');
+    expect(items.some(item => /^Round 1, category 1 ".+", clue 3: value must be a number$/.test(item ?? ''))).toBe(true);
+    expect(items.some(item => /^Round 2 \(Double Jeopardy\), category 2 ".+", clue 1: clue text is missing$/.test(item ?? ''))).toBe(true);
+    expect(alert.textContent).not.toContain('/round1/');
+  });
+
+  it('shows non-blocking content warnings for a staged game that will be shrunk', () => {
+    const game = JSON.parse(JSON.stringify(BUILT_IN_GAME_LIBRARY[0].game));
+    game.id = 'warned-game';
+    game.round1.categories[0].clues[0].clueText = 'word '.repeat(60).trim();
+    const fixture = createComponent();
+    const component = fixture.componentInstance as unknown as {
+      stageGame(game: unknown, source: string): void;
+    };
+    component.stageGame(game, 'Imported file: warned.json');
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const warnings = element.querySelector('.content-warnings')!;
+    expect(warnings.textContent).toContain('content warning');
+    expect(warnings.textContent).toMatch(/Round 1, category 1 ".+", clue 1: clue text is 299 characters/);
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+    expect(element.querySelector('.preview')).not.toBeNull();
   });
 
   it('preserves an earlier staged game when an invalid imported JSON file is selected', async () => {

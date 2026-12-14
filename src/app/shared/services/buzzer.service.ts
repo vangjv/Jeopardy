@@ -1,11 +1,14 @@
 /**
- * BuzzerService - Handles keyboard buzzer input with high-precision timing
- * Detects first buzz with <10ms accuracy using DOMHighResTimeStamp
+ * BuzzerService - Turns keyboard presses into buzz key events.
+ *
+ * `keyPress$` is ungated: it reports every accepted press of a mapped buzzer
+ * key. Whether that press wins the buzz is decided by
+ * `GameStateService.registerBuzz` on the authoritative host.
  */
 
-import { Injectable } from '@angular/core';
-import { Subject, Observable, fromEvent } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
+import { Injectable, OnDestroy } from '@angular/core';
+import { Subject, Observable } from 'rxjs';
+import { buildBuzzKeyMap, normalizeBuzzKey, resolveBuzzKey } from '../utils/buzz-key';
 
 export interface BuzzEvent {
   playerId: string;
@@ -13,23 +16,38 @@ export interface BuzzEvent {
   timestamp: number; // DOMHighResTimeStamp from performance.now()
 }
 
+export interface BuzzKeyPress {
+  key: string;      // Normalised key (upper case, 'SPACE' for the space bar)
+  playerId: string; // Owner of that key in this window's key map
+  at: number;       // Epoch ms (Date.now) when the press was seen
+}
+
 @Injectable({
   providedIn: 'root'
 })
-export class BuzzerService {
+export class BuzzerService implements OnDestroy {
+  private readonly keyPressSubject = new Subject<BuzzKeyPress>();
   private buzzSubject = new Subject<BuzzEvent>();
-  private activeKeys = new Map<string, string>(); // key -> playerId
+  private activeKeys = new Map<string, string>(); // normalised key -> playerId
   private buzzerEnabled = false;
   private buzzLocked = false;
   private lockedOutPlayerIds = new Set<string>();
   private keydownListener: ((event: KeyboardEvent) => void) | null = null;
+
+  /**
+   * Every accepted press of a mapped buzzer key, regardless of buzzer state.
+   * Ignores auto-repeat, ctrl/alt/meta chords and presses inside input,
+   * textarea, select or contenteditable elements.
+   */
+  readonly keyPress$: Observable<BuzzKeyPress> = this.keyPressSubject.asObservable();
 
   constructor() {
     this.initializeKeyboardListener();
   }
 
   /**
-   * Get observable of buzz events
+   * @deprecated Use `keyPress$` and `GameStateService.registerBuzz`. This
+   * stream is still gated by the deprecated enable/lock/lockout methods below.
    */
   getBuzzEvents(): Observable<BuzzEvent> {
     return this.buzzSubject.asObservable();
@@ -40,11 +58,27 @@ export class BuzzerService {
    * @param keyMap Map of buzz key to player ID
    */
   configureBuzzerKeys(keyMap: Map<string, string>): void {
-    this.activeKeys = new Map(keyMap);
+    const normalised = new Map<string, string>();
+    keyMap.forEach((playerId, key) => {
+      if (key) {
+        normalised.set(normalizeBuzzKey(key), playerId);
+      }
+    });
+    this.activeKeys = normalised;
+  }
+
+  /** Configure buzzer keys straight from the player list (host or mirrored board). */
+  configurePlayers(players: ReadonlyArray<{ id: string; buzzerKey: string }>): void {
+    this.activeKeys = buildBuzzKeyMap(players);
+  }
+
+  /** Resolve a normalised or raw key to its player in this window's key map. */
+  playerForKey(key: string): string | null {
+    return this.activeKeys.get(normalizeBuzzKey(key)) ?? null;
   }
 
   /**
-   * Enable buzzer input
+   * @deprecated Eligibility is decided by `GameStateService.registerBuzz`.
    */
   enableBuzzer(): void {
     this.buzzerEnabled = true;
@@ -52,35 +86,35 @@ export class BuzzerService {
   }
 
   /**
-   * Disable buzzer input
+   * @deprecated Eligibility is decided by `GameStateService.registerBuzz`.
    */
   disableBuzzer(): void {
     this.buzzerEnabled = false;
   }
 
   /**
-   * Lock buzzer (after first buzz)
+   * @deprecated Eligibility is decided by `GameStateService.registerBuzz`.
    */
   lockBuzzer(): void {
     this.buzzLocked = true;
   }
 
   /**
-   * Reset buzzer state (clear lock and lockouts)
+   * @deprecated Eligibility is decided by `GameStateService.registerBuzz`.
    */
   resetBuzzer(): void {
     this.buzzLocked = false;
   }
 
   /**
-   * Set locked-out players who cannot buzz
+   * @deprecated Eligibility is decided by `GameStateService.registerBuzz`.
    */
   setLockedOutPlayers(playerIds: Set<string>): void {
     this.lockedOutPlayerIds = new Set(playerIds);
   }
 
   /**
-   * Clear all lockouts
+   * @deprecated Eligibility is decided by `GameStateService.registerBuzz`.
    */
   clearLockouts(): void {
     this.lockedOutPlayerIds.clear();
@@ -91,43 +125,28 @@ export class BuzzerService {
    */
   private initializeKeyboardListener(): void {
     this.keydownListener = (event: KeyboardEvent) => {
-      // Ignore if buzzer not enabled or already locked
-      if (!this.buzzerEnabled || this.buzzLocked) {
-        return;
-      }
-
-      // Get uppercase key
-      const key = event.key.toUpperCase();
-
-      // Check if key is mapped to a player
-      const playerId = this.activeKeys.get(key);
+      const playerId = resolveBuzzKey(event, this.activeKeys);
       if (!playerId) {
         return;
       }
 
-      // Check if player is locked out
-      if (this.lockedOutPlayerIds.has(playerId)) {
-        return;
-      }
-
-      // Prevent default to avoid key handling in forms
+      // Only an accepted, mapped key is swallowed.
       event.preventDefault();
 
-      // Get high-resolution timestamp
-      const timestamp = performance.now();
+      const key = normalizeBuzzKey(event.key);
+      this.keyPressSubject.next({ key, playerId, at: Date.now() });
 
-      // Lock buzzer immediately to prevent duplicates
-      this.buzzLocked = true;
-
-      // Emit buzz event
-      this.buzzSubject.next({
-        playerId,
-        buzzKey: key,
-        timestamp
-      });
+      // Legacy gated stream.
+      if (
+        this.buzzerEnabled &&
+        !this.buzzLocked &&
+        !this.lockedOutPlayerIds.has(playerId)
+      ) {
+        this.buzzLocked = true;
+        this.buzzSubject.next({ playerId, buzzKey: key, timestamp: performance.now() });
+      }
     };
 
-    // Attach listener to document
     document.addEventListener('keydown', this.keydownListener);
   }
 
@@ -138,6 +157,7 @@ export class BuzzerService {
     if (this.keydownListener) {
       document.removeEventListener('keydown', this.keydownListener);
     }
+    this.keyPressSubject.complete();
     this.buzzSubject.complete();
   }
 }

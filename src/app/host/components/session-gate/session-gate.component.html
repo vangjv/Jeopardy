@@ -1,0 +1,77 @@
+@if (isObserver() && primaryLost()) {
+  <div class="gate-banner observer lost" role="alert" data-testid="primary-lost">
+    <span class="banner-text">
+      <strong>Host window closed</strong>
+      The host window that was running this game has closed or stopped responding. Nothing is
+      controlling the game. Take over to continue from where it stopped.
+    </span>
+    <button type="button" class="banner-btn prominent" [disabled]="takingOver()" (click)="takeOver()">
+      Take over this game
+    </button>
+  </div>
+} @else if (isObserver()) {
+  <div class="gate-banner observer" role="status">
+    <span class="banner-text">
+      <strong>Read-only</strong>
+      Another host window is running this game. This window only mirrors it.
+    </span>
+    <button type="button" class="banner-btn" [disabled]="takingOver()" (click)="takeOver()">
+      Take over
+    </button>
+  </div>
+}
+
+@if (persistenceFailed()) {
+  <div class="gate-banner storage" role="alert">
+    <span class="banner-text">
+      <strong>Game not saved</strong>
+      This browser refused to store the game. Reloading or closing this window would lose it.
+    </span>
+  </div>
+}
+
+@if (offer(); as saved) {
+  <div class="gate-backdrop">
+    <div
+      class="gate-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="session-gate-title"
+      aria-describedby="session-gate-summary"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+    >
+      <p class="eyebrow">Saved game found</p>
+      <h2 id="session-gate-title">Resume “{{ saved.title || 'Untitled game' }}”?</h2>
+      <p id="session-gate-summary" class="summary">
+        {{ phaseLabel() }} · {{ saved.playedCount }}
+        {{ saved.playedCount === 1 ? 'clue' : 'clues' }} played · saved
+        {{ saved.savedAt | date: 'MMM d, h:mm a' }}
+      </p>
+
+      @if (saved.players.length > 0) {
+        <ul class="saved-players" aria-label="Saved scores">
+          @for (player of saved.players; track $index) {
+            <li>
+              <span>{{ player.name }}</span>
+              <strong [class.negative]="player.score < 0">{{ player.score | money }}</strong>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="no-players">No players were set up.</p>
+      }
+
+      <p class="note">
+        The board shows nothing new until you choose. Starting fresh discards the saved game.
+      </p>
+
+      <div class="gate-actions">
+        <button type="button" class="gate-btn secondary" (click)="startFresh()">Start fresh</button>
+        <button type="button" class="gate-btn primary" cdkFocusInitial (click)="resume()">
+          Resume game
+        </button>
+      </div>
+    </div>
+  </div>
+}

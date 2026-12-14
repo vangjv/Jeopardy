@@ -1,69 +1,122 @@
-<mat-card class="buzzer-panel">
-  <mat-card-header>
-    <div class="panel-heading">
-      <div>
-        <span class="eyebrow">Players</span>
-        <mat-card-title>Score & control</mat-card-title>
-      </div>
-      <span class="buzzer-state" [class.open]="buzzerEnabled()" [class.locked]="buzzLocked()">
-        <span class="state-dot" aria-hidden="true"></span>
-        {{ buzzLocked() ? 'Locked' : buzzerEnabled() ? 'Open' : 'Closed' }}
-      </span>
+<section class="buzzer-panel" aria-label="Score and control">
+  <header class="panel-heading">
+    <div>
+      <span class="eyebrow">Players</span>
+      <h4 class="panel-title">Score &amp; control</h4>
     </div>
-  </mat-card-header>
+    <span class="buzzer-state" [class.open]="buzzerEnabled()" [class.locked]="buzzLocked()">
+      <span class="state-dot" aria-hidden="true"></span>
+      Buzzers {{ buzzLocked() ? 'locked' : buzzerEnabled() ? 'open' : 'closed' }}
+    </span>
+  </header>
 
-  <mat-card-content>
-    @if (players().length > 0) {
-      <div class="player-list" aria-label="Contestant scores and board control">
-        @for (player of players(); track player.id) {
-          <button
-            type="button"
-            class="player-row"
-            (click)="setControl(player.id)"
-            [class.active-control]="controlPlayerId() === player.id"
-            [class.buzzed]="lockedPlayer()?.id === player.id"
-            [class.locked-out]="lockedOutPlayers().includes(player)"
-            [attr.aria-pressed]="controlPlayerId() === player.id"
-            [attr.aria-label]="'Give board control to ' + player.name"
-          >
+  @if (players().length > 0) {
+    <div class="player-list">
+      @for (player of players(); track player.id) {
+        <div
+          class="player-row"
+          [class.active-control]="controlPlayerId() === player.id"
+          [class.buzzed]="lockedPlayerId() === player.id"
+          [class.locked-out]="lockedOutIds().has(player.id)"
+        >
+          <div class="row-identity">
             <span class="player-color" [style.background]="player.color" aria-hidden="true"></span>
             <span class="player-name">{{ player.name }}</span>
-            @if (lockedPlayer()?.id === player.id) {
-              <span class="player-state">Buzzed</span>
-            } @else if (lockedOutPlayers().includes(player)) {
-              <span class="player-state locked-label">Locked out</span>
-            } @else if (controlPlayerId() === player.id) {
-              <span class="player-state">Control</span>
+            @if (controlPlayerId() === player.id) {
+              <span class="player-state control-label">Control</span>
             }
-            <strong class="player-score">{{ player.score < 0 ? '-$' : '$' }}{{ player.score < 0 ? -player.score : player.score }}</strong>
-          </button>
-        }
-      </div>
-    }
+            @if (lockedPlayerId() === player.id) {
+              <span class="player-state">Buzzed</span>
+            }
+            @if (lockedOutIds().has(player.id)) {
+              <span class="player-state locked-label" [class.rebuzzed]="rebuzzed(player.id)">Locked out</span>
+            }
+            @if (showRejection(player.id)) {
+              <span class="player-state rejected-label" role="status">{{ rejection()!.label }}</span>
+            }
+            <strong class="player-score" [class.negative]="player.score < 0">{{
+              player.score | money
+            }}</strong>
+          </div>
+          <div class="row-score">
+            <span class="row-actions">
+              <button
+                type="button"
+                class="row-btn control-btn"
+                [class.pressed]="controlPlayerId() === player.id"
+                [attr.aria-pressed]="controlPlayerId() === player.id"
+                [attr.aria-label]="'Give board control to ' + player.name"
+                title="Give board control"
+                (click)="setControl(player.id, $event)"
+              >
+                <mat-icon aria-hidden="true">flag</mat-icon>
+              </button>
+              <button
+                type="button"
+                class="row-btn"
+                [attr.aria-label]="'Subtract ' + (step() | money) + ' from ' + player.name"
+                (click)="quickAdjust(player, -1, $event)"
+              >
+                −{{ step() }}
+              </button>
+              <button
+                type="button"
+                class="row-btn"
+                [attr.aria-label]="'Add ' + (step() | money) + ' to ' + player.name"
+                (click)="quickAdjust(player, 1, $event)"
+              >
+                +{{ step() }}
+              </button>
+              <button
+                type="button"
+                class="row-btn"
+                [attr.aria-label]="'Custom score adjustment for ' + player.name"
+                [attr.aria-expanded]="adjustingId() === player.id"
+                title="Custom amount and note"
+                (click)="toggleAdjust(player.id, $event)"
+              >
+                <mat-icon aria-hidden="true">more_horiz</mat-icon>
+              </button>
+            </span>
+          </div>
 
-    @if (buzzLocked() || lockedOutPlayers().length > 0) {
-      <div class="controls">
-        @if (buzzLocked()) {
-          <button mat-stroked-button (click)="resetBuzz()" aria-label="Reset Buzzer">
-            <mat-icon>replay</mat-icon>
-            Release buzz
-          </button>
-        }
-        @if (lockedOutPlayers().length > 0) {
-          <span class="lockout-count">
-            <mat-icon>lock</mat-icon>
-            {{ lockedOutPlayers().length }} locked out
-          </span>
-        }
-        @if (lockedOutPlayers().length > 0) {
-          <span class="control-spacer"></span>
-        }
-        @if (lockedOutPlayers().length > 0) {
-          <button mat-button (click)="clearLockouts()">
-            Clear lockouts
-          </button>
-        }
-      </div>
-    }
-  </mat-card-content>
-</mat-card>
+          @if (adjustingId() === player.id) {
+            <div class="adjust-form" role="group" [attr.aria-label]="'Adjust ' + player.name + ' score'">
+              <span class="money-input">
+                <span aria-hidden="true">$</span>
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="100000"
+                  step="100"
+                  placeholder="Amount"
+                  [attr.aria-label]="'Adjustment amount for ' + player.name"
+                  [value]="amountText()"
+                  (input)="onAmountInput($event)"
+                  (keydown.enter)="applyAdjust(player, 1)"
+                />
+              </span>
+              <input
+                class="note-input"
+                type="text"
+                maxlength="120"
+                placeholder="Note (optional)"
+                [attr.aria-label]="'Adjustment note for ' + player.name"
+                [value]="noteText()"
+                (input)="onNoteInput($event)"
+              />
+              <button type="button" class="row-btn wide" (click)="applyAdjust(player, -1)">Subtract</button>
+              <button type="button" class="row-btn wide add" (click)="applyAdjust(player, 1)">Add</button>
+              @if (adjustError()) {
+                <p class="adjust-error" role="alert">{{ adjustError() }}</p>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="no-players">Add players in Game setup.</p>
+  }
+</section>

@@ -25,6 +25,7 @@ import {
 } from '../utils/wager-calculator';
 import { GameState } from '../models/game-state.model';
 import { hasUniqueBuzzerKeys, isValidPlayerCount } from '../utils/game-helpers';
+import { contentWarnings, describeSchemaIssue } from '../utils/game-set-messages';
 
 @Injectable({
   providedIn: 'root'
@@ -53,7 +54,9 @@ export class ValidationService {
   }
 
   /**
-   * Validate game content JSON structure
+   * Validate game content JSON structure. Every problem is reported, each in
+   * operator language (one-based positions, category names). A valid game set
+   * carries non-blocking `warnings` about content the board will have to shrink.
    */
   validateGameSetJson(data: unknown): ValidationResult {
     if (!this.validateGameSet) {
@@ -68,12 +71,20 @@ export class ValidationService {
     const valid = this.validateGameSet(data);
     
     if (!valid && this.validateGameSet.errors) {
-      const errors: ValidationError[] = this.validateGameSet.errors.map(err => ({
-        path: err.instancePath || '/',
-        message: err.message || 'Validation error',
-        code: err.keyword?.toUpperCase() || 'VALIDATION_ERROR',
-        severity: 'error'
-      }));
+      const seen = new Set<string>();
+      const errors: ValidationError[] = [];
+      for (const err of this.validateGameSet.errors) {
+        const message = describeSchemaIssue(err, data);
+        // maxItems and minItems (and similar pairs) can describe one problem twice.
+        if (seen.has(message)) continue;
+        seen.add(message);
+        errors.push({
+          path: err.instancePath || '/',
+          message,
+          code: err.keyword?.toUpperCase() || 'VALIDATION_ERROR',
+          severity: 'error',
+        });
+      }
       return createFailureValidation(errors);
     }
 
@@ -83,7 +94,8 @@ export class ValidationService {
       return createFailureValidation(semanticErrors);
     }
 
-    return createSuccessValidation();
+    const warnings = contentWarnings(data as GameSet);
+    return warnings.length > 0 ? { valid: true, errors: [], warnings } : createSuccessValidation();
   }
 
   /**

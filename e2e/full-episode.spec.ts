@@ -6,7 +6,9 @@ import {
   configurePlayers,
   expectBoardGrid,
   expectNoBrowserErrors,
+  goToRound,
   loadGame,
+  revealFinalPlayer,
   openBoardFromHost,
   openHost,
   PlayerConfiguration,
@@ -49,7 +51,8 @@ function configuredPlayers(): PlayerConfiguration[] {
 }
 
 function formatScore(score: number): string {
-  return score < 0 ? `-$${Math.abs(score)}` : `$${score}`;
+  const amount = Math.abs(score).toLocaleString('en-US');
+  return score < 0 ? `-$${amount}` : `$${amount}`;
 }
 
 async function saveVideo(page: Page, name: string, testInfo: TestInfo): Promise<void> {
@@ -82,7 +85,7 @@ test('canonical playable journey produces a reviewable receipt', async ({ page }
 
   await configurePlayers(page, players);
   await loadGame(page, process.env['JEOPARDY_GAME_SET']);
-  await page.locator('.session-bar').getByRole('button', { name: 'Round 1', exact: true }).click();
+  await goToRound(page, 1);
 
   const board = await openBoardFromHost(page);
   const boardDiagnostics = collectBrowserDiagnostics(board);
@@ -131,10 +134,12 @@ test('canonical playable journey produces a reviewable receipt', async ({ page }
   await expect(advance).toBeEnabled();
   await advance.click();
   await expect(board.getByText('FINAL JEOPARDY')).toBeVisible();
-  await attachBoardScreenshot(board, 'final-category', testInfo);
+  await attachBoardScreenshot(board, 'final-intro', testInfo);
 
   await page.getByRole('button', { name: 'Reveal Category' }).click();
-  await page.getByRole('tab', { name: 'Collect Wagers' }).click();
+  await expect(board.locator('.category-name')).toBeVisible();
+  await attachBoardScreenshot(board, 'final-category', testInfo);
+  await page.getByRole('button', { name: 'Open Wagers' }).click();
   for (const [index, player] of players.entries()) {
     await page
       .getByRole('spinbutton', { name: `${player.name} Wager` })
@@ -158,7 +163,12 @@ test('canonical playable journey produces a reviewable receipt', async ({ page }
       .getByRole('button', { name: index === 0 ? 'Correct' : 'Incorrect', exact: true })
       .click();
   }
+  for (const player of players) {
+    await revealFinalPlayer(page, player.name);
+  }
+  await page.getByRole('button', { name: 'Show correct response on board' }).click();
   await expect(board.locator('.player-adjudication')).toHaveCount(players.length);
+  await expect(board.locator('.player-final-score')).toHaveCount(players.length);
   await attachBoardScreenshot(board, 'final-results', testInfo);
 
   await page.getByRole('button', { name: 'Show Winner on Board' }).click();

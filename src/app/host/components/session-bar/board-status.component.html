@@ -1,0 +1,21 @@
+<span class="board-chip" [class.connected]="connected()" role="status">
+  <span class="dot" aria-hidden="true"></span>
+  {{ chipLabel() }}
+</span>
+<button type="button" class="open-board" (click)="openBoard()">
+  <mat-icon aria-hidden="true">open_in_new</mat-icon>
+  Open Board
+</button>
+
+@if (popupBlocked() && !connected()) {
+  <div class="popup-alert" role="alert">
+    <mat-icon aria-hidden="true">block</mat-icon>
+    <span>
+      The browser blocked the board window. Allow pop-ups for this site, or
+      <a href="/board" target="_blank" rel="noopener" (click)="dismissAlert()">open /board in a new tab</a>.
+    </span>
+    <button type="button" class="dismiss" aria-label="Dismiss pop-up warning" (click)="dismissAlert()">
+      <mat-icon aria-hidden="true">close</mat-icon>
+    </button>
+  </div>
+}

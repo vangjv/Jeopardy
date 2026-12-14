@@ -1,4 +1,136 @@
 /* Global Styles - Jeopardy Game System */
+@use '@angular/material' as mat;
+
+/* ========================================
+   Angular Material theme (host console only; the board uses no Material)
+   ----------------------------------------
+   Material 20 components resolve every colour, shape and spacing value through
+   `var(--mat-…, var(--mat-sys-…))`. Without the system tokens emitted here, filled buttons
+   have no background, toggles no track, errors no colour and form-field padding is invalid.
+   Tokens live on `html` so dialog and menu overlays inherit them.
+   ======================================== */
+
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: (
+        plain-family: #{"'Segoe UI', Tahoma, Geneva, Verdana, sans-serif"},
+        brand-family: #{"'Segoe UI', Tahoma, Geneva, Verdana, sans-serif"},
+      ),
+      density: -2,
+    )
+  );
+
+  @include mat.dialog-overrides(
+    (
+      container-shape: 12px,
+    )
+  );
+
+  /* Console-style squared buttons rather than M3 pills. */
+  @include mat.button-overrides(
+    (
+      filled-container-shape: 8px,
+      outlined-container-shape: 8px,
+      protected-container-shape: 8px,
+      text-container-shape: 8px,
+      tonal-container-shape: 8px,
+    )
+  );
+}
+
+/* `color="primary|accent|warn"` is inert under an M3 theme; these classes replace it. */
+.host-btn-success {
+  // #166534 keeps white labels above 4.5:1 with the hover and focus state layers on top.
+  @include mat.button-overrides(
+    (
+      filled-container-color: #166534,
+      filled-label-text-color: #ffffff,
+      filled-state-layer-color: #ffffff,
+      filled-ripple-color: rgba(255, 255, 255, 0.16),
+      protected-container-color: #166534,
+      protected-label-text-color: #ffffff,
+      protected-state-layer-color: #ffffff,
+      protected-ripple-color: rgba(255, 255, 255, 0.16),
+      tonal-container-color: #dcfce7,
+      tonal-label-text-color: #14532d,
+      tonal-state-layer-color: #14532d,
+      outlined-label-text-color: #166534,
+      outlined-outline-color: #15803d,
+      outlined-state-layer-color: #15803d,
+      outlined-ripple-color: rgba(21, 128, 61, 0.14),
+      text-label-text-color: #166534,
+      text-state-layer-color: #15803d,
+      text-ripple-color: rgba(21, 128, 61, 0.14),
+    )
+  );
+}
+
+.host-btn-danger {
+  @include mat.button-overrides(
+    (
+      filled-container-color: #b91c1c,
+      filled-label-text-color: #ffffff,
+      filled-state-layer-color: #ffffff,
+      filled-ripple-color: rgba(255, 255, 255, 0.16),
+      protected-container-color: #b91c1c,
+      protected-label-text-color: #ffffff,
+      protected-state-layer-color: #ffffff,
+      protected-ripple-color: rgba(255, 255, 255, 0.16),
+      tonal-container-color: #fee2e2,
+      tonal-label-text-color: #7f1d1d,
+      tonal-state-layer-color: #7f1d1d,
+      outlined-label-text-color: #b91c1c,
+      outlined-outline-color: #b91c1c,
+      outlined-state-layer-color: #b91c1c,
+      outlined-ripple-color: rgba(185, 28, 28, 0.14),
+      text-label-text-color: #b91c1c,
+      text-state-layer-color: #b91c1c,
+      text-ripple-color: rgba(185, 28, 28, 0.14),
+    )
+  );
+  @include mat.icon-button-overrides(
+    (
+      icon-color: #b91c1c,
+      state-layer-color: #b91c1c,
+      ripple-color: rgba(185, 28, 28, 0.14),
+    )
+  );
+}
+
+.host-btn-quiet {
+  @include mat.button-overrides(
+    (
+      filled-container-color: #e2e8f0,
+      filled-label-text-color: #1e293b,
+      filled-state-layer-color: #1e293b,
+      filled-ripple-color: rgba(30, 41, 59, 0.12),
+      protected-container-color: #f8fafc,
+      protected-label-text-color: #1e293b,
+      protected-state-layer-color: #1e293b,
+      protected-ripple-color: rgba(30, 41, 59, 0.12),
+      tonal-container-color: #e2e8f0,
+      tonal-label-text-color: #1e293b,
+      tonal-state-layer-color: #1e293b,
+      outlined-label-text-color: #334155,
+      outlined-outline-color: #94a3b8,
+      outlined-state-layer-color: #334155,
+      outlined-ripple-color: rgba(51, 65, 85, 0.12),
+      text-label-text-color: #334155,
+      text-state-layer-color: #334155,
+      text-ripple-color: rgba(51, 65, 85, 0.12),
+    )
+  );
+  @include mat.icon-button-overrides(
+    (
+      icon-color: #475569,
+      state-layer-color: #475569,
+      ripple-color: rgba(71, 85, 105, 0.12),
+    )
+  );
+}
 
 /* ========================================
    CSS Custom Properties (Design Tokens)

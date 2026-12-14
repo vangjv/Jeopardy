@@ -1,84 +1,188 @@
 <div class="final-jeopardy-display">
+  @switch (stage()) {
+    @case ('title') {
+      <!-- intro: title only. The category arrives with category-reveal. -->
+      <div class="final-card category-reveal" [class.intro]="phase() === 'intro'">
+        <div class="final-jeopardy-title">FINAL JEOPARDY</div>
+        @if (phase() !== 'intro') {
+          <div
+            class="category-name"
+            [appFitText]="categoryTitle()"
+            [fitMin]="30"
+            [fitMax]="84"
+          >{{ categoryTitle() }}</div>
+          <div class="instruction" aria-live="polite">
+            @if (phase() === 'wager-collection') {
+              Make your wagers...
+            } @else if (phase() === 'clue-reveal') {
+              Wagers locked. Stand by...
+            }
+          </div>
+        }
+      </div>
+    }
 
-  <!-- Category Reveal Phase -->
-  @if (isCategoryReveal || isWagerCollection || isClueReveal) {
-    <div class="category-reveal">
-      <div class="final-jeopardy-title">FINAL JEOPARDY</div>
-      <div class="category-name">{{ categoryTitle }}</div>
-      @if (isWagerCollection) {
-        <div class="instruction">Make your wagers...</div>
-      } @else if (isClueReveal) {
-        <div class="instruction">Wagers locked. Stand by...</div>
-      }
-    </div>
-  }
-
-  <!-- Clue Reveal Phase -->
-  @if (isResponseCollection) {
-    <div class="clue-reveal">
-      <div class="category-header">{{ categoryTitle }}</div>
-      <div class="clue-text">{{ clueText }}</div>
-      @if (isResponseCollection) {
+    @case ('clue') {
+      <div class="final-card clue-reveal">
+        <div class="final-header">
+          <div class="final-kicker">FINAL JEOPARDY</div>
+          <div
+            class="category-name"
+            [appFitText]="categoryTitle()"
+            fitMode="line"
+            [fitMin]="22"
+            [fitMax]="46"
+          >{{ categoryTitle() }}</div>
+        </div>
+        <div
+          class="final-clue-text"
+          aria-live="polite"
+          [appFitText]="clueText()"
+          [fitMin]="30"
+          [fitMax]="84"
+        >{{ clueText() }}</div>
         <div class="instruction">Write your responses...</div>
-      }
-    </div>
-  }
+      </div>
+    }
 
-  <!-- Adjudication/Results Phase -->
-  @if (isAdjudication) {
-    <div class="results-display" [class.winner-state]="winner">
-      @if (!winner) {
-        <div class="category-header">{{ categoryTitle }}</div>
-
-        <div class="correct-response-section">
-          <div class="correct-label">Correct Response:</div>
-          <div class="correct-text">{{ correctResponse }}</div>
+    @case ('results') {
+      <div class="results-display">
+        <div class="final-card results-clue">
+          <div class="final-header">
+            <div class="final-kicker">FINAL JEOPARDY</div>
+            <div
+              class="category-name"
+              [appFitText]="categoryTitle()"
+              fitMode="line"
+              [fitMin]="22"
+              [fitMax]="46"
+            >{{ categoryTitle() }}</div>
+          </div>
+          <div
+            class="final-clue-text"
+            [appFitText]="clueText()"
+            [fitMin]="22"
+            [fitMax]="46"
+          >{{ clueText() }}</div>
+          @if (correctResponse(); as response) {
+            <div class="correct-response-section" aria-live="polite">
+              <div class="correct-label">Correct response</div>
+              <div
+                class="correct-text"
+                [appFitText]="response"
+                fitMode="line"
+                [fitMin]="24"
+                [fitMax]="50"
+              >{{ response }}</div>
+            </div>
+          }
         </div>
 
-        <div class="players-results">
-          @for (player of players; track player.id) {
-            <div class="player-result" [style.border-color]="player.color">
-              <div class="player-name" [style.color]="player.color">
-                {{ player.name }}
+        <div class="players-results" aria-live="polite">
+          @for (result of results(); track result.id) {
+            <div class="player-result" [class.revealed]="result.revealed">
+              <div class="result-head">
+                <span class="player-chip" [style.background]="result.color" aria-hidden="true"></span>
+                <div
+                  class="player-name"
+                  [appFitText]="result.name"
+                  fitMode="line"
+                  [fitMin]="20"
+                  [fitMax]="52"
+                >{{ result.name }}</div>
               </div>
 
-              @if (showResponses && getPlayerResponse(player.id)) {
-                <div class="player-response">
-                  Response: {{ getPlayerResponse(player.id) }}
-                </div>
+              @if (result.response !== null) {
+                <div
+                  class="player-response"
+                  [appFitText]="result.response"
+                  [fitMin]="20"
+                  [fitMax]="40"
+                >{{ result.response }}</div>
+              } @else if (responseRowShown()) {
+                <!-- Keeps every card's rows lined up when only some contestants wrote a response. -->
+                <div class="player-response empty">{{ result.revealed ? 'No response' : '' }}</div>
               }
 
-              @if (showWagers && getPlayerWager(player.id) !== undefined) {
-                <div class="player-wager">
-                  Wager: ${{ getPlayerWager(player.id) }}
-                </div>
-              }
+              <div class="result-ruling">
+                @if (result.ruling; as ruling) {
+                  <div
+                    class="player-adjudication"
+                    [class.correct]="ruling === 'correct'"
+                    [class.incorrect]="ruling === 'incorrect'"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      @if (ruling === 'correct') {
+                        <path d="M4.5 12.5l5 5 10-11" />
+                      } @else {
+                        <path d="M6 6l12 12M18 6L6 18" />
+                      }
+                    </svg>
+                    {{ ruling === 'correct' ? 'CORRECT' : 'INCORRECT' }}
+                  </div>
+                } @else {
+                  <div class="pending-slot pending-ruling" aria-hidden="true"></div>
+                }
+              </div>
 
-              @if (getPlayerAdjudication(player.id) !== undefined) {
-                <div class="player-adjudication" [class.correct]="getPlayerAdjudication(player.id)" [class.incorrect]="!getPlayerAdjudication(player.id)">
-                  {{ getPlayerAdjudication(player.id) ? '✓ CORRECT' : '✗ INCORRECT' }}
-                </div>
-              }
-
-              <div class="player-final-score">
-                Final Score: ${{ player.score }}
+              <div class="result-score">
+                @if (result.wager !== null) {
+                  <div class="player-wager">Wager: {{ result.wager | money }}</div>
+                }
+                @if (result.finalScore !== null) {
+                  <div class="player-final-score" [class.negative]="result.finalScore < 0">
+                    Final Score: {{ result.finalScore | money }}
+                  </div>
+                } @else {
+                  <div class="pending-slot pending-score" aria-hidden="true"></div>
+                }
               </div>
             </div>
           }
         </div>
-      }
+      </div>
+    }
 
-      @if (winner) {
-        <div class="winner-display">
-          <div class="winner-trophy">🏆</div>
-          <div class="winner-text">
-            <div class="winner-title">CHAMPION</div>
-            <div class="winner-name" [style.color]="winner.color">{{ winner.name }}</div>
-            <div class="winner-score">${{ winner.score }}</div>
-          </div>
+    @case ('winner') {
+      <div class="final-card winner-display" [class.tie]="winners().length > 1" aria-live="polite">
+        <svg class="winner-trophy" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <path
+            d="M18 6h28v6h10v8c0 7.4-5.3 13.2-12.3 13.9C41.5 38 37.900 40.900 34.500 41.700V48H42v6H22v-6h7.500v-6.300C26.100 40.900 22.500 38 20.300 33.900 13.300 33.200 8 27.400 8 20v-8h10V6zm0 11h-5v3c0 3.600 2.100 6.700 5.200 8.100-.100-.900-.200-1.800-.200-2.700V17zm28 0v8.400c0 .900-.100 1.800-.200 2.700 3.100-1.400 5.200-4.500 5.200-8.100v-3h-5z"
+          />
+          <rect x="18" y="55" width="28" height="4" rx="1.5" />
+        </svg>
+        <div class="winner-title">{{ winners().length > 1 ? 'CO-CHAMPIONS' : 'CHAMPION' }}</div>
+        <div class="winner-list">
+          @for (winner of winners(); track winner.id) {
+            <div class="winner-entry">
+              <div
+                class="winner-name"
+                [appFitText]="winner.name"
+                fitMode="line"
+                [fitMin]="30"
+                [fitMax]="winners().length > 1 ? 76 : 120"
+              >{{ winner.name }}</div>
+              <div class="winner-score">{{ winner.score | money }}</div>
+            </div>
+          }
         </div>
-      }
-    </div>
+        @if (runnersUp().length > 0) {
+          <div class="runners-up">
+            @for (runner of runnersUp(); track runner.id) {
+              <div class="runner-up">
+                <span
+                  class="runner-name"
+                  [appFitText]="runner.name"
+                  fitMode="line"
+                  [fitMin]="20"
+                  [fitMax]="38"
+                >{{ runner.name }}</span>
+                <span class="runner-score" [class.negative]="runner.score < 0">{{ runner.score | money }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
   }
-
 </div>

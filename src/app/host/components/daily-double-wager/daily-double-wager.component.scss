@@ -1,60 +1,184 @@
-.daily-double-wager {
-  margin: 1rem 0;
-  background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
-  border: 3px solid #b8860b;
+:host {
+  display: block;
+}
 
-  mat-card-header {
-    mat-card-title {
-      font-size: 1.5rem;
-      font-weight: bold;
-      color: #000;
-    }
+.dd-wager {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 10px;
+  display: grid;
+  // minmax(0, …): a long unbroken name must not widen the desk.
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+}
+
+.dd-row {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.field-label {
+  color: #78350f;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.segment,
+.chip-btn {
+  background: #ffffff;
+  border: 1px solid #d6b65c;
+  border-radius: 999px;
+  color: #451a03;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  max-width: 100%;
+  min-height: 32px;
+  overflow: hidden;
+  padding: 0 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    background: #fef3c7;
   }
 
-  mat-card-content {
-    padding: 1rem 0;
+  &:focus-visible {
+    outline: 3px solid #1d4ed8;
+    outline-offset: 1px;
+  }
+}
 
-    .player-info {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-      padding: 0.75rem;
-      background: rgba(255, 255, 255, 0.8);
-      border-radius: 4px;
+.segment.selected {
+  background: #92400e;
+  border-color: #92400e;
+  color: #ffffff;
+}
 
-      strong {
-        font-size: 1.2rem;
-        color: #000;
-      }
+.wager-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
 
-      .score {
-        font-size: 1rem;
-        color: #333;
-      }
-    }
+  .chip-btn {
+    padding: 0 0.6rem;
+  }
+}
 
-    .wager-limits {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 1rem;
-      padding: 0.5rem;
-      font-weight: 600;
-      color: #000;
-    }
+.money-input {
+  align-items: center;
+  background: #ffffff;
+  border: 2px solid #b45309;
+  border-radius: 8px;
+  color: #0f172a;
+  display: inline-flex;
+  font-weight: 800;
+  gap: 0.2rem;
+  height: 40px;
+  padding: 0 0.45rem;
+  // Narrow enough for the amount, Min, Max and Set Wager to share one line.
+  width: 92px;
 
-    .wager-input {
-      width: 100%;
-      
-      ::ng-deep .mat-mdc-text-field-wrapper {
-        background: rgba(255, 255, 255, 0.9);
-      }
-    }
+  &:focus-within {
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.25);
   }
 
-  mat-card-actions {
-    display: flex;
-    justify-content: center;
-    padding: 1rem;
+  &.invalid {
+    border-color: #b91c1c;
+  }
+
+  input {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+    min-width: 0;
+    outline: none;
+    width: 100%;
+  }
+}
+
+.set-btn {
+  background: #1d4ed8;
+  border: 1px solid #1d4ed8;
+  border-radius: 8px;
+  color: #ffffff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  height: 40px;
+  padding: 0 0.6rem;
+  white-space: nowrap;
+
+  &:hover {
+    background: #1e40af;
+  }
+
+  &:focus-visible {
+    outline: 3px solid #f59e0b;
+    outline-offset: 2px;
+  }
+}
+
+.range {
+  color: #78350f;
+  font-size: 0.74rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.wager-error {
+  color: #b91c1c;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin: 0;
+  overflow-wrap: anywhere;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.wager-set {
+  align-items: center;
+  color: #451a03;
+  display: flex;
+  font-size: 0.92rem;
+  gap: 0.6rem;
+  justify-content: space-between;
+  min-width: 0;
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  // "Edit" keeps its width next to a long contestant name.
+  .chip-btn {
+    flex: none;
+  }
+
+  strong {
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
   }
 }

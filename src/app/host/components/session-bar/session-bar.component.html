@@ -1,0 +1,112 @@
+<div class="session-bar">
+  <div class="bar-group">
+    <button
+      type="button"
+      class="bar-btn advance"
+      [class.ready]="roundComplete()"
+      [disabled]="!canAdvance()"
+      [attr.title]="clueOpen() ? 'Finish or cancel the open clue first' : null"
+      (click)="advance()"
+    >
+      <mat-icon aria-hidden="true">skip_next</mat-icon>
+      Advance
+    </button>
+
+    <button
+      type="button"
+      class="bar-btn"
+      [matMenuTriggerFor]="gameMenu"
+      aria-label="Game menu"
+    >
+      <mat-icon aria-hidden="true">menu</mat-icon>
+      Game
+      <mat-icon aria-hidden="true" class="caret">arrow_drop_down</mat-icon>
+    </button>
+
+    @if (roundComplete()) {
+      <span class="round-done" role="status">
+        <mat-icon aria-hidden="true">task_alt</mat-icon>
+        Round complete · ready to advance
+      </span>
+    }
+
+    <button
+      type="button"
+      class="bar-btn undo"
+      [disabled]="!canUndo()"
+      aria-keyshortcuts="Control+Z"
+      data-testid="undo"
+      aria-label="Undo"
+      [attr.aria-description]="undoLabel() ? 'Reverts: ' + undoLabel() : 'Nothing to undo'"
+      [attr.title]="undoLabel() ? 'Undo: ' + undoLabel() + ' (Ctrl+Z)' : 'Nothing to undo'"
+      (click)="undo()"
+    >
+      <mat-icon aria-hidden="true">undo</mat-icon>
+      <span class="undo-text">{{ undoLabel() ? 'Undo: ' + undoLabel() : 'Undo' }}</span>
+    </button>
+  </div>
+
+  <div class="bar-group audio" role="group" aria-label="Audio">
+    <button type="button" class="bar-btn" (click)="openSoundboard.emit()">
+      <mat-icon aria-hidden="true">queue_music</mat-icon>
+      Soundboard
+    </button>
+    <button
+      type="button"
+      class="bar-btn icon-only"
+      aria-label="Pause audio"
+      title="Pause audio"
+      [disabled]="!nowPlaying()"
+      (click)="pauseAudio()"
+    >
+      <mat-icon aria-hidden="true">pause</mat-icon>
+    </button>
+    <button
+      type="button"
+      class="bar-btn icon-only"
+      aria-label="Resume audio"
+      title="Resume audio"
+      (click)="resumeAudio()"
+    >
+      <mat-icon aria-hidden="true">play_arrow</mat-icon>
+    </button>
+  </div>
+</div>
+
+<mat-menu #gameMenu="matMenu">
+  @if (clueOpen()) {
+    <button mat-menu-item disabled class="menu-note">Finish or cancel the open clue first</button>
+  } @else if (!gameLoaded()) {
+    <button mat-menu-item disabled class="menu-note">Load a game first</button>
+  }
+  <button mat-menu-item [disabled]="menuLocked()" (click)="goToRound('round1')">
+    <mat-icon aria-hidden="true">looks_one</mat-icon>
+    <span>Round 1</span>
+  </button>
+  <button mat-menu-item [disabled]="menuLocked()" (click)="goToRound('round2')">
+    <mat-icon aria-hidden="true">looks_two</mat-icon>
+    <span>Round 2</span>
+  </button>
+  <button
+    mat-menu-item
+    [disabled]="menuLocked() || currentRound() === 'final'"
+    (click)="startFinal()"
+  >
+    <mat-icon aria-hidden="true">emoji_events</mat-icon>
+    <span>Start Final Jeopardy</span>
+  </button>
+  <mat-divider></mat-divider>
+  <button
+    mat-menu-item
+    class="menu-danger"
+    [disabled]="menuLocked() || !hasPlayers()"
+    (click)="resetScores()"
+  >
+    <mat-icon aria-hidden="true">exposure_zero</mat-icon>
+    <span>Reset scores</span>
+  </button>
+  <button mat-menu-item class="menu-danger" [disabled]="menuLocked()" (click)="newGame()">
+    <mat-icon aria-hidden="true">restart_alt</mat-icon>
+    <span>New game</span>
+  </button>
+</mat-menu>

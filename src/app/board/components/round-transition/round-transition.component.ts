@@ -1,32 +1,20 @@
 /**
- * RoundTransitionComponent - Displays round transition animation
- * T083: Create RoundTransitionComponent for round change display
+ * RoundTransitionComponent - round splash shown over the stage for a few seconds.
  */
 
-import { Component, Input, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, computed, input } from '@angular/core';
 import { RoundType } from '../../../shared/models/game-content.model';
 
 @Component({
   selector: 'app-round-transition',
-  imports: [CommonModule],
   templateUrl: './round-transition.component.html',
-  styleUrl: './round-transition.component.scss'
+  styleUrl: './round-transition.component.scss',
 })
 export class RoundTransitionComponent {
-  @Input() set round(value: RoundType) {
-    this._round.set(value);
-  }
+  readonly round = input<RoundType>('round1');
 
-  protected readonly _round = signal<RoundType>('round1');
-
-  /**
-   * Get round title for display
-   */
-  protected getRoundTitle(): string {
-    switch (this._round()) {
-      case 'round1':
-        return 'Jeopardy!';
+  protected readonly title = computed(() => {
+    switch (this.round()) {
       case 'round2':
         return 'Double Jeopardy!';
       case 'final':
@@ -34,13 +22,10 @@ export class RoundTransitionComponent {
       default:
         return 'Jeopardy!';
     }
-  }
+  });
 
-  /**
-   * Get round subtitle
-   */
-  protected getRoundSubtitle(): string {
-    switch (this._round()) {
+  protected readonly subtitle = computed(() => {
+    switch (this.round()) {
       case 'round1':
         return 'Round 1';
       case 'round2':
@@ -50,5 +35,5 @@ export class RoundTransitionComponent {
       default:
         return '';
     }
-  }
+  });
 }

@@ -1,0 +1,19 @@
+{
+  "capturedTypes": [
+    "console.error",
+    "console.warning",
+    "pageerror"
+  ],
+  "scriptsRun": [
+    "a-b",
+    "c-d",
+    "e",
+    "f",
+    "g",
+    "h-i",
+    "i",
+    "x"
+  ],
+  "note": "h-i.mjs aborted in scenario I1 (my fixture exceeded the 200-char response limit) before flushing; its stdout showed no console/page errors for H1-H4; I1/I2 were re-run in i.mjs",
+  "entries": []
+}

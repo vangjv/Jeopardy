@@ -13,20 +13,18 @@
     justify-content: space-between;
     gap: 0.75rem;
 
-    .title-block {
-      .eyebrow {
-        margin: 0;
-        font-size: 0.75rem;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: #64748b;
-      }
+    .eyebrow {
+      margin: 0;
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #475569;
+    }
 
-      h3 {
-        margin: 0;
-        font-size: 1.15rem;
-        letter-spacing: -0.01em;
-      }
+    h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: -0.01em;
     }
   }
 
@@ -38,18 +36,126 @@
 
   .sound-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
+  }
 
-    .sound-button {
-      justify-content: flex-start;
-      font-weight: 700;
-      letter-spacing: 0.01em;
+  /* Plain buttons: Material buttons force one line and clipped the longer labels. */
+  .sound-button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.1rem 0.5rem;
+    min-height: 56px;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid #94a3b8;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f172a;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+
+    mat-icon {
+      grid-row: 1 / span 2;
+      color: #334155;
+    }
+
+    .sound-label {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    &:not(.playing):not(.failed) .sound-label {
+      grid-row: 1 / span 2;
+    }
+
+    .sound-state {
+      grid-column: 2;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    &:hover {
+      background: #f1f5f9;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #1d4ed8;
+      outline-offset: 2px;
+    }
+
+    &.playing {
+      border-color: #1e3a8a;
+      background: #1e3a8a;
+      color: #ffffff;
 
       mat-icon {
-        margin-right: 0.35rem;
-        color: #0f172a;
+        color: #fde047;
       }
     }
+  }
+
+  .sound-button.failed {
+    border-color: #b45309;
+    background: #fffbeb;
+
+    .sound-state {
+      color: #92400e;
+    }
+  }
+
+  .audio-failure {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.5rem;
+    padding: 0.55rem 0.65rem;
+    border: 2px solid #d97706;
+    border-radius: 8px;
+    background: #fef3c7;
+    color: #78350f;
+    font-size: 0.85rem;
+    line-height: 1.35;
+
+    strong {
+      display: block;
+    }
+
+    .dismiss {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+
+      &:hover {
+        background: rgba(120, 53, 15, 0.12);
+      }
+
+      &:focus-visible {
+        outline: 2px solid #1d4ed8;
+        outline-offset: 2px;
+      }
+
+      mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
+    }
+  }
+
+  .stop-all {
+    align-self: flex-start;
   }
 }

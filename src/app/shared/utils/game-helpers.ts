@@ -23,17 +23,39 @@ export function getPlayerById(players: Player[], playerId: string): Player | nul
 }
 
 /**
- * Check if all clues in current round are used
+ * Check if all clues in current round are used (reads the per-round used list)
  */
 export function isRoundComplete(gameState: GameState): boolean {
+  if (gameState.currentRound === 'final') return false;
   const currentRound = gameState.gameSet?.[gameState.currentRound];
-  if (!currentRound || gameState.currentRound === 'final') return false;
-  
-  // Type guard to ensure we have a regular round with categories
-  if (!('categories' in currentRound)) return false;
-  
-  const totalClues = currentRound.categories.length * 5; // 6 categories × 5 clues
-  return gameState.usedClueIds.size >= totalClues;
+  if (!currentRound || !('categories' in currentRound)) return false;
+
+  const totalClues = currentRound.categories.reduce(
+    (total, category) => total + category.clues.length,
+    0,
+  );
+  const used = gameState.usedClueIdsByRound?.[gameState.currentRound] ?? [];
+  return totalClues > 0 && used.length >= totalClues;
+}
+
+/**
+ * Every player sharing the top score (co-champions on a tie). Empty when there
+ * are no players.
+ */
+export function getWinners(players: Player[]): Player[] {
+  if (players.length === 0) return [];
+  const topScore = Math.max(...players.map(player => player.score));
+  return players.filter(player => player.score === topScore);
+}
+
+/**
+ * Whether a game is in progress: content is loaded and play has neither not
+ * started nor finished. Used for leave/reload warnings.
+ */
+export function isGameLive(gameState: GameState): boolean {
+  return (
+    gameState.gameSet !== null && gameState.phase !== 'setup' && gameState.phase !== 'complete'
+  );
 }
 
 /**

@@ -1,63 +1,62 @@
-<mat-card class="game-board-control">
-  <mat-card-header>
-    <div class="board-heading">
-      <div>
-        <span class="eyebrow">Clue selection</span>
-        <mat-card-title>
-          {{ currentRound() === 'round1' ? 'Jeopardy' : 'Double Jeopardy' }} board
-        </mat-card-title>
-      </div>
-      @if (totalClueCount() > 0) {
-        <span class="board-progress">
-          {{ usedClueCount() }} / {{ totalClueCount() }} played
-        </span>
+<section class="game-board-control" aria-label="Clue selection">
+  <header class="board-heading">
+    <div>
+      <span class="eyebrow">Clue selection</span>
+      <h4 class="board-title">
+        {{ grid().round === 'round2' ? 'Double Jeopardy' : 'Jeopardy' }} board
+      </h4>
+    </div>
+    @if (grid().cells.length > 0) {
+      <span class="selection-hint">
+        {{
+          canSelectClues()
+            ? 'Select the clue called by the contestant.'
+            : 'Finish the active clue to choose again.'
+        }}
+      </span>
+      <span class="board-progress">{{ grid().usedCount }} / {{ grid().cells.length }} played</span>
+    }
+  </header>
+
+  @if (grid().cells.length === 0) {
+    <p class="no-game">No game loaded. Import game content to start.</p>
+  } @else {
+    <div
+      #gridEl
+      class="board-grid"
+      tabindex="-1"
+      [style.grid-template-columns]="gridColumns()"
+      [style.grid-template-rows]="gridRows()"
+    >
+      @for (category of grid().categories; track category.id; let column = $index) {
+        <div class="category-header" [style.grid-column]="column + 1">{{ category.title }}</div>
+      }
+
+      @for (cell of grid().cells; track cell.clue.id) {
+        <button
+          type="button"
+          class="clue-cell"
+          [class.used]="cell.used"
+          [class.daily-double]="cell.dailyDouble"
+          [class.active]="activeClueId() === cell.clue.id"
+          [style.grid-column]="cell.column"
+          [style.grid-row]="cell.row"
+          [attr.data-clue-id]="cell.clue.id"
+          [attr.aria-label]="
+            (cell.dailyDouble ? 'Daily Double, ' : '') +
+            '$' +
+            cell.clue.value +
+            ' clue'
+          "
+          [disabled]="cell.used || !canSelectClues()"
+          (click)="selectClue(cell)"
+        >
+          @if (cell.dailyDouble && !cell.used) {
+            <span class="dd-indicator">DD</span>
+          }
+          <span class="value">{{ cell.clue.value | money }}</span>
+        </button>
       }
     </div>
-  </mat-card-header>
-  
-  <mat-card-content>
-    @if (categories().length === 0) {
-      <p class="no-game">No game loaded. Import game content to start.</p>
-    } @else {
-      <p class="selection-hint">
-        {{ canSelectClues() ? 'Select the clue called by the contestant.' : 'Finish the active clue to choose again.' }}
-      </p>
-      <div class="board-grid">
-        <!-- Category headers -->
-        <div class="category-row">
-          @for (category of categories(); track category.id) {
-            <div class="category-header">
-              {{ category.title }}
-            </div>
-          }
-        </div>
-        
-        <!-- Clue rows -->
-        @for (row of clueGrid(); track $index) {
-          <div class="clue-row">
-            @for (cell of row; track cell.clue.id) {
-              <button
-                mat-raised-button
-                [class]="getCellClass(cell)"
-                [attr.data-clue-id]="cell.clue.id"
-                [attr.aria-label]="
-                  (cell.dailyDouble ? 'Daily Double, ' : '') +
-                  '$' +
-                  cell.clue.value +
-                  ' clue'
-                "
-                [disabled]="cell.used || !canSelectClues()"
-                (click)="selectClue(cell)"
-              >
-                @if (cell.dailyDouble && !cell.used) {
-                  <span class="dd-indicator">DD</span>
-                }
-                <span class="value">${{ cell.clue.value }}</span>
-              </button>
-            }
-          </div>
-        }
-      </div>
-    }
-  </mat-card-content>
-</mat-card>
+  }
+</section>

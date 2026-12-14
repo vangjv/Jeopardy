@@ -1,158 +1,326 @@
-<mat-card class="score-adjudication">
-  <mat-card-header>
-    <div class="card-heading">
-      <div>
-        <span class="eyebrow">Current clue</span>
-        <mat-card-title>Response desk</mat-card-title>
-      </div>
-      @if (activeClue()) {
-        <span
-          class="status-pill"
-          [class.open]="buzzerEnabled()"
-          [class.locked]="buzzLocked()"
-          [class.daily-double]="activeClue()?.isDailyDouble"
-        >
-          @if (activeClue()?.isDailyDouble) {
-            Daily Double
-          } @else if (buzzLocked()) {
-            Buzz locked
-          } @else if (buzzerEnabled()) {
-            Buzzer open
-          } @else {
-            Buzzer closed
-          }
-        </span>
-      }
+<section
+  #desk
+  class="score-adjudication"
+  tabindex="-1"
+  aria-label="Response desk"
+  [style.min-height.px]="heldHeight()"
+  (mouseleave)="releaseHeight()"
+>
+  <header class="card-heading">
+    <div>
+      <span class="eyebrow">Current clue</span>
+      <h4 class="desk-title">Response desk</h4>
     </div>
-  </mat-card-header>
-
-  <mat-card-content>
-    @if (!activeClue()) {
-      <div class="empty-state">
-        <mat-icon>touch_app</mat-icon>
-        <div>
-          <strong>Choose the next clue</strong>
-          <span>The clue, answer, and scoring controls will appear here.</span>
-        </div>
-      </div>
-    } @else {
-      <div class="clue-context">
-        <div class="clue-meta">
-          <span>{{ activeClue()?.categoryTitle }}</span>
-          <strong>${{ activeClue()?.value }}</strong>
-        </div>
-        <p class="clue-text">{{ activeClue()?.clueText }}</p>
-      </div>
-
-      <div class="answer-key" data-testid="host-answer-key">
-        <span class="answer-label">
-          <mat-icon>visibility</mat-icon>
-          Host answer
-        </span>
-        <strong class="response">{{ activeClue()?.correctResponse }}</strong>
-      </div>
-
-      @if (lockedOutPlayers().length > 0) {
-        <div class="lockout-summary">
-          <mat-icon>lock</mat-icon>
-          <span>
-            Cannot rebuzz:
-            @for (player of lockedOutPlayers(); track player.id; let last = $last) {
-              <strong class="lockout-player">{{ player.name }}</strong>{{ last ? '' : ', ' }}
-            }
-          </span>
-        </div>
-      }
-
-      @if (canAdjudicate()) {
-        <div class="responder-banner">
-          <div class="responder-icon">
-            <mat-icon>campaign</mat-icon>
-          </div>
-          <div>
-            <span>{{ activeClue()?.isDailyDouble ? 'Responding contestant' : 'Buzzed first' }}</span>
-            <strong>{{ lockedPlayer()?.name }}</strong>
-          </div>
-        </div>
-
-        <div class="primary-actions">
-          <button
-            mat-flat-button
-            (click)="markCorrect()"
-            class="correct-btn"
-            aria-label="Correct"
-          >
-            <mat-icon>check_circle</mat-icon>
-            <span>
-              <strong>Correct</strong>
-              <small>+${{ activeClue()?.value }} · close clue</small>
-            </span>
-          </button>
-
-          <button
-            mat-flat-button
-            (click)="markIncorrect()"
-            class="incorrect-btn"
-            aria-label="Incorrect"
-          >
-            <mat-icon>cancel</mat-icon>
-            <span>
-              <strong>Incorrect</strong>
-              <small>
-                @if (wrongAnswerSubtractsValue()) {
-                  −${{ activeClue()?.value }} ·
-                }
-                {{ activeClue()?.isDailyDouble ? 'close clue' : 'reopen buzzer' }}
-              </small>
-            </span>
-          </button>
-        </div>
-
-        <div class="secondary-actions">
-          @if (!activeClue()?.isDailyDouble) {
-            <button mat-button (click)="resetBuzz()" aria-label="Reset Buzzer">
-              <mat-icon>replay</mat-icon>
-              Release buzz without scoring
-            </button>
-          }
-          <button mat-button (click)="skipClue()" aria-label="Skip">
-            <mat-icon>skip_next</mat-icon>
-            No response · close clue
-          </button>
-        </div>
-      } @else if (activeClue()?.isDailyDouble) {
-        <div class="waiting-state wager">
-          <mat-icon>payments</mat-icon>
-          <div>
-            <strong>Set the wager to continue</strong>
-            <span>The contestant in control answers this clue.</span>
-          </div>
-        </div>
-      } @else {
-        <div class="waiting-state">
-          <span class="pulse" aria-hidden="true"></span>
-          <div>
-            <strong>Listening for a buzz</strong>
-            <span>The first eligible contestant will appear here.</span>
-          </div>
-        </div>
-        <div class="secondary-actions listening-actions">
-          <button
-            mat-button
-            (click)="resetClue()"
-            aria-label="Reset clue"
-            data-testid="reset-clue"
-            [disabled]="lockedOutPlayers().length === 0"
-          >
-            <mat-icon>restart_alt</mat-icon>
-            Reset clue · clear lockouts
-          </button>
-          <button mat-button (click)="skipClue()" aria-label="Close clue" data-testid="close-clue">
-            <mat-icon>close</mat-icon>
-            No response · close clue
-          </button>
-        </div>
-      }
+    @if (active()) {
+      <span
+        class="status-pill"
+        [class.open]="buzzerEnabled()"
+        [class.locked]="buzzLocked()"
+        [class.daily-double]="isDailyDouble()"
+        [class.settled]="settled()"
+      >
+        {{ statusLabel() }}
+      </span>
     }
-  </mat-card-content>
-</mat-card>
+  </header>
+
+  @if (active(); as clue) {
+    @if (!windowFocused() && boardFocused()) {
+      <button type="button" class="focus-banner relayed" data-testid="focus-banner" (click)="focusDesk()">
+        <mat-icon aria-hidden="true">cast_connected</mat-icon>
+        <span>
+          <strong>Board window has focus — buzzers work</strong>
+          <small>Buzzer keys are relayed from the board. Click here to use host shortcuts.</small>
+        </span>
+      </button>
+    } @else if (!windowFocused()) {
+      <button type="button" class="focus-banner" data-testid="focus-banner" (click)="focusDesk()">
+        <mat-icon aria-hidden="true">keyboard_off</mat-icon>
+        <span>
+          <strong>Buzzers inactive — click here</strong>
+          <small>Buzzer keys only register while the host or board window has focus.</small>
+        </span>
+      </button>
+    }
+
+    <div class="clue-context">
+      <div class="clue-meta">
+        <span>{{ clue.categoryTitle }}</span>
+        <strong>{{ clue.clue.value | money }}</strong>
+      </div>
+      <p class="clue-text">{{ clue.clue.clueText }}</p>
+    </div>
+
+    <div class="answer-key" data-testid="host-answer-key">
+      <span class="answer-label">
+        <mat-icon aria-hidden="true">visibility</mat-icon>
+        Host answer
+      </span>
+      <strong class="response">{{ clue.clue.correctResponse }}</strong>
+    </div>
+
+    @if (media(); as clip) {
+      <div class="media-controls" role="group" aria-label="Clue media">
+        <span class="media-label">
+          <mat-icon aria-hidden="true">{{ clip.video ? 'movie' : 'volume_up' }}</mat-icon>
+          <span>
+            <strong>{{ clip.video ? 'Video clue' : 'Audio clue' }}</strong>
+            <small data-testid="media-status">{{ clip.statusLabel }}</small>
+          </span>
+        </span>
+        <span class="media-buttons">
+          <button
+            type="button"
+            class="media-btn"
+            aria-label="Play clue media"
+            [disabled]="clip.status === 'playing'"
+            (click)="playMedia()"
+          >
+            <mat-icon aria-hidden="true">play_arrow</mat-icon>
+            Play
+          </button>
+          <button
+            type="button"
+            class="media-btn"
+            aria-label="Pause clue media"
+            [disabled]="clip.status !== 'playing'"
+            (click)="pauseMedia()"
+          >
+            <mat-icon aria-hidden="true">pause</mat-icon>
+            Pause
+          </button>
+          <button
+            type="button"
+            class="media-btn"
+            aria-label="Restart clue media"
+            [disabled]="clip.status === 'idle'"
+            (click)="restartMedia()"
+          >
+            <mat-icon aria-hidden="true">replay</mat-icon>
+            Restart
+          </button>
+        </span>
+        @if (mediaIssue(); as issue) {
+          <p class="media-issue" role="alert" data-testid="media-issue">
+            @if (issue.status === 'blocked') {
+              <strong>Board could not play media.</strong>
+              Click once inside the board window to enable sound; it then starts by itself.
+            } @else {
+              <strong>Board could not play media.</strong>
+              The file could not be loaded. The board shows “Clue media is unavailable.”
+            }
+          </p>
+        } @else if (!boardConnected()) {
+          <p class="media-note">No board is connected, so nothing will play.</p>
+        }
+      </div>
+    }
+
+    @if (isDailyDouble() && !settled()) {
+      <app-daily-double-wager></app-daily-double-wager>
+    }
+
+    @if (lockedOutPlayers().length > 0) {
+      <div class="lockout-summary">
+        <mat-icon aria-hidden="true">lock</mat-icon>
+        <span>
+          Cannot rebuzz:
+          @for (player of lockedOutPlayers(); track player.id; let last = $last) {
+            <strong class="lockout-player">{{ player.name }}</strong>{{ last ? '' : ', ' }}
+          }
+        </span>
+      </div>
+    }
+
+    @if (settled()) {
+      <div class="waiting-state settled">
+        <mat-icon aria-hidden="true">tv</mat-icon>
+        <div>
+          <strong>Correct response is on the board</strong>
+          <span>The clue is scored and marked played. Undo (Ctrl+Z) reverses the ruling.</span>
+        </div>
+      </div>
+      <button
+        #backButton
+        type="button"
+        class="open-buzzers back-to-board"
+        data-testid="back-to-board"
+        (click)="backToBoard($event)"
+      >
+        <mat-icon aria-hidden="true">grid_view</mat-icon>
+        <span>
+          <strong>Back to board</strong>
+          <small>Take the clue off the audience board.</small>
+        </span>
+        <kbd>Enter</kbd>
+      </button>
+    } @else if (responder(); as player) {
+      <div class="responder-banner" [class.compact]="isDailyDouble()">
+        <div class="responder-icon">
+          <mat-icon aria-hidden="true">campaign</mat-icon>
+        </div>
+        <div class="responder-name">
+          <span>{{ isDailyDouble() ? 'Responding contestant' : 'Buzzed first' }}</span>
+          <strong>{{ player.name }}</strong>
+        </div>
+        @if (secondsLeft() !== null) {
+          <span
+            class="countdown"
+            [class.low]="secondsLeft()! <= 3"
+            [class.expired]="timeUp()"
+            role="timer"
+            [attr.aria-label]="'Response time left: ' + secondsLeft() + ' seconds'"
+          >
+            <mat-icon aria-hidden="true">timer</mat-icon>
+            {{ secondsLeft() }}s
+          </span>
+        }
+      </div>
+
+      @if (timeUp()) {
+        <div class="time-up" role="alert">
+          <strong>Time's up</strong>
+          <span>{{ player.name }} has not been ruled. Nothing was scored.</span>
+          <div class="time-up-actions">
+            <button type="button" class="mini-btn danger" (click)="incorrect()">Rule incorrect</button>
+            <button type="button" class="mini-btn" (click)="keepListening()">Keep listening</button>
+          </div>
+        </div>
+      }
+
+      <div class="primary-actions">
+        <button
+          type="button"
+          class="rule-btn correct-btn"
+          aria-label="Correct"
+          aria-keyshortcuts="Alt+C"
+          (click)="correct()"
+        >
+          <mat-icon aria-hidden="true">check_circle</mat-icon>
+          <span>
+            <strong>Correct</strong>
+            <small>{{ basis() | money: 'always' }} · close</small>
+          </span>
+          <kbd>Alt+C</kbd>
+        </button>
+
+        <button
+          type="button"
+          class="rule-btn incorrect-btn"
+          aria-label="Incorrect"
+          aria-keyshortcuts="Alt+X"
+          (click)="incorrect()"
+        >
+          <mat-icon aria-hidden="true">cancel</mat-icon>
+          <span>
+            <strong>Incorrect</strong>
+            <small>
+              @if (subtracts()) {
+                {{ -basis() | money }} ·
+              }
+              {{ isDailyDouble() ? 'close' : 'reopen' }}
+            </small>
+          </span>
+          <kbd>Alt+X</kbd>
+        </button>
+      </div>
+    } @else if (isDailyDouble()) {
+      <!-- The wager panel above is the next step; nothing else is needed here. -->
+    } @else if (canOpenBuzzers()) {
+      <button
+        type="button"
+        class="open-buzzers"
+        aria-keyshortcuts="Space Alt+O"
+        (click)="openBuzzers()"
+      >
+        <mat-icon aria-hidden="true">notifications_active</mat-icon>
+        <span>
+          <strong>Open buzzers</strong>
+          <small>Buzzers are closed while you read the clue.</small>
+        </span>
+        <kbd>Space</kbd>
+      </button>
+    } @else {
+      <div class="waiting-state">
+        <span class="pulse" aria-hidden="true"></span>
+        <div>
+          <strong>Listening for a buzz</strong>
+          <span>The first eligible contestant will appear here.</span>
+        </div>
+      </div>
+    }
+
+    @if (!settled()) {
+    <div class="secondary-actions">
+      @if (responder() && !isDailyDouble()) {
+        <button
+          type="button"
+          class="link-btn"
+          aria-label="Reset Buzzer"
+          aria-keyshortcuts="Alt+R"
+          title="Release the buzz without scoring (Alt+R)"
+          (click)="releaseBuzz()"
+        >
+          <mat-icon aria-hidden="true">replay</mat-icon>
+          Release buzz
+        </button>
+      }
+      @if (!responder() && !isDailyDouble()) {
+        <button
+          type="button"
+          class="link-btn"
+          aria-label="Reset clue"
+          data-testid="reset-clue"
+          title="Clear lockouts and reopen buzzers"
+          [disabled]="lockedOutPlayers().length === 0"
+          (click)="resetClue()"
+        >
+          <mat-icon aria-hidden="true">restart_alt</mat-icon>
+          Clear lockouts
+        </button>
+      }
+      <button
+        type="button"
+        class="link-btn"
+        [attr.aria-label]="responder() ? 'Skip' : 'Close clue'"
+        [attr.data-testid]="responder() ? 'skip-clue' : 'close-clue'"
+        aria-keyshortcuts="Alt+N"
+        title="No response: close the clue as played (Alt+N)"
+        (click)="noResponse()"
+      >
+        <mat-icon aria-hidden="true">skip_next</mat-icon>
+        No response
+      </button>
+      <button
+        type="button"
+        class="link-btn"
+        aria-label="Cancel clue"
+        aria-keyshortcuts="Escape"
+        title="Put the clue back on the board unplayed (Esc)"
+        (click)="cancelClue()"
+      >
+        <mat-icon aria-hidden="true">undo</mat-icon>
+        Cancel clue
+      </button>
+      <button
+        type="button"
+        class="link-btn"
+        [disabled]="clue.revealed"
+        title="Show the correct response on the audience board"
+        (click)="showAnswerOnBoard()"
+      >
+        <mat-icon aria-hidden="true">{{ clue.revealed ? 'check' : 'tv' }}</mat-icon>
+        {{ clue.revealed ? 'Answer on board' : 'Show answer on board' }}
+      </button>
+    </div>
+    }
+  } @else {
+    <div class="empty-state">
+      <mat-icon aria-hidden="true">touch_app</mat-icon>
+      <div>
+        <strong>Choose the next clue</strong>
+        <span>The clue, answer, and scoring controls will appear here.</span>
+      </div>
+    </div>
+  }
+</section>

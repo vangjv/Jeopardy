@@ -1,96 +1,111 @@
 .clue-board {
+  position: relative;
   width: 100%;
   height: 100%;
-  background:
-    radial-gradient(circle at 50% -20%, rgba(36, 96, 255, 0.24), transparent 48%),
-    #03071f;
-  color: white;
-  display: flex;
-  flex-direction: column;
-  padding: 0.85rem;
-  box-sizing: border-box;
+  padding: 14px;
+}
 
-  .board-header {
-    text-align: center;
-    margin-bottom: 0.5rem;
-    display: none;
+.board-grid {
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1.08fr);
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+}
 
-    h1 {
-      font-size: 2rem;
-      font-weight: 700;
-      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
-      margin: 0;
-    }
+.category-row,
+.clue-row {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.category-header {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  align-content: safe center;
+  overflow: hidden;
+  padding: 10px 14px;
+  text-align: center;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #123aa8 0%, #071c67 100%);
+  border: 1px solid rgba(158, 190, 255, 0.72);
+  border-top: 4px solid var(--bd-gold-deep);
+  box-shadow:
+    inset 0 0 24px rgba(0, 0, 0, 0.25),
+    0 4px 12px rgba(0, 0, 0, 0.38);
+}
+
+.clue-cell {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--bd-tile);
+  border: 1px solid rgba(143, 177, 255, 0.58);
+  box-shadow:
+    inset 0 0 28px rgba(0, 0, 0, 0.26),
+    0 4px 12px rgba(0, 0, 0, 0.4);
+
+  .value {
+    display: block;
+    font-size: 76px;
+    font-weight: 900;
+    line-height: 1.35;
+    letter-spacing: -0.03em;
+    color: var(--bd-gold);
+    text-shadow:
+      0 3px 0 #5d3c00,
+      0 8px 18px rgba(0, 0, 0, 0.7);
   }
 
-  .board-grid {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.48rem;
-    height: 100%;
+  &.used {
+    background: #030b2c;
+    border-color: rgba(143, 177, 255, 0.2);
+    box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.65);
+  }
+}
 
-    .category-row {
-      flex: 1;
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 0.48rem;
-    }
+.clue-board.complete .board-grid {
+  opacity: 0.4;
+}
 
-    .clue-row {
-      flex: 1;
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 0.48rem;
-    }
+.round-complete {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 44px 96px 50px;
+  border: 2px solid var(--bd-card-border);
+  border-top: 5px solid var(--bd-gold-deep);
+  border-radius: var(--bd-radius);
+  background: var(--bd-card);
+  box-shadow: var(--bd-card-shadow);
+  color: var(--bd-gold);
+  font-size: 84px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: 0 4px 0 #5d3c00;
+  animation: plate-in var(--dur-in) ease-out both;
+}
 
-    .category-header {
-      background: linear-gradient(180deg, #123aa8 0%, #071c67 100%);
-      border: 1px solid rgba(158, 190, 255, 0.72);
-      border-top: 3px solid #d9ad32;
-      padding: 0.7rem;
-      text-align: center;
-      font-weight: 700;
-      font-size: clamp(0.8rem, 1.5vw, 1.5rem);
-      text-transform: uppercase;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100%;
-      box-shadow:
-        inset 0 0 24px rgba(0, 0, 0, 0.25),
-        0 4px 12px rgba(0, 0, 0, 0.38);
-      word-break: break-word;
-      line-height: 1.2;
-    }
+@keyframes plate-in {
+  from {
+    opacity: 0;
+  }
+}
 
-    .clue-cell {
-      background: linear-gradient(145deg, #103bc1 0%, #071f82 100%);
-      border: 1px solid rgba(143, 177, 255, 0.58);
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow:
-        inset 0 0 28px rgba(0, 0, 0, 0.26),
-        0 4px 12px rgba(0, 0, 0, 0.4);
-      transition: opacity 0.3s;
-
-      .value {
-        font-size: clamp(1.5rem, 3.7vw, 3.25rem);
-        font-weight: 900;
-        color: #f6c945;
-        letter-spacing: -0.035em;
-        text-shadow:
-          0 3px 0 #5d3c00,
-          0 8px 18px rgba(0, 0, 0, 0.7);
-      }
-
-      &.used {
-        opacity: 0.45;
-        background: #02091f;
-        box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.65);
-      }
-    }
+@media (prefers-reduced-motion: reduce) {
+  .round-complete {
+    animation: none;
   }
 }

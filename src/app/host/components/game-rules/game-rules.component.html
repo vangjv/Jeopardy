@@ -1,222 +1,192 @@
-<div class="game-rules-container">
-  <mat-card class="rules-card">
-    <mat-card-header>
-      <mat-card-title>
-        <mat-icon>settings</mat-icon>
-        Game Rules Configuration
-      </mat-card-title>
-    </mat-card-header>
+<div class="game-rules">
+  <!-- Scoring -->
+  <mat-expansion-panel [expanded]="true">
+    <mat-expansion-panel-header>
+      <mat-panel-title>
+        <mat-icon>calculate</mat-icon>
+        Scoring Rules
+      </mat-panel-title>
+    </mat-expansion-panel-header>
 
-    <mat-card-content>
-
-      <!-- Scoring Rules -->
-      <mat-expansion-panel [expanded]="true">
-        <mat-expansion-panel-header>
-          <mat-panel-title>
-            <mat-icon>calculate</mat-icon>
-            Scoring Rules
-          </mat-panel-title>
-        </mat-expansion-panel-header>
-
-        <div class="rules-section">
-          <div class="rule-item">
-            <div class="rule-info">
-              <label>Wrong Answer Subtracts Value</label>
-              <p class="rule-description">Incorrect responses subtract the clue value from player's score</p>
-            </div>
-            <mat-slide-toggle
-              [(ngModel)]="rules.wrongAnswerSubtractsValue"
-              color="primary"
-            ></mat-slide-toggle>
-          </div>
-
-          <mat-divider></mat-divider>
-
-          <div class="rule-item">
-            <div class="rule-info">
-              <label>Allow Negative Scores</label>
-              <p class="rule-description">Players can have negative scores during gameplay</p>
-            </div>
-            <mat-slide-toggle
-              [(ngModel)]="rules.allowNegativeScores"
-              color="primary"
-            ></mat-slide-toggle>
-          </div>
+    <div class="rules-section">
+      <div class="rule-item">
+        <div class="rule-info">
+          <span class="rule-label" id="rule-wrong-subtracts">Wrong Answer Subtracts Value</span>
+          <p class="rule-description" id="rule-wrong-subtracts-desc">
+            An incorrect response deducts the clue value. Off: an incorrect response scores $0.
+          </p>
         </div>
-      </mat-expansion-panel>
+        <mat-slide-toggle
+          aria-labelledby="rule-wrong-subtracts"
+          aria-describedby="rule-wrong-subtracts-desc"
+          [checked]="draft().wrongAnswerSubtractsValue"
+          (change)="setToggle('wrongAnswerSubtractsValue', $event.checked)"
+        ></mat-slide-toggle>
+      </div>
+    </div>
+  </mat-expansion-panel>
 
-      <!-- Buzzer Rules -->
-      <mat-expansion-panel>
-        <mat-expansion-panel-header>
-          <mat-panel-title>
-            <mat-icon>gamepad</mat-icon>
-            Buzzer Rules
-          </mat-panel-title>
-        </mat-expansion-panel-header>
+  <!-- Buzzers -->
+  <mat-expansion-panel>
+    <mat-expansion-panel-header>
+      <mat-panel-title>
+        <mat-icon>gamepad</mat-icon>
+        Buzzer Rules
+      </mat-panel-title>
+    </mat-expansion-panel-header>
 
-        <div class="rules-section">
-          <div class="rule-item">
-            <div class="rule-info">
-              <label>Lock Out Wrong Responder</label>
-              <p class="rule-description">Players who answer incorrectly cannot buzz again for the same clue</p>
-            </div>
-            <mat-slide-toggle
-              [(ngModel)]="rules.lockoutWrongResponder"
-              color="primary"
-            ></mat-slide-toggle>
-          </div>
-
-          <mat-divider></mat-divider>
-
-          <div class="rule-item">
-            <div class="rule-info">
-              <label>Buzzer Timeout (seconds)</label>
-              <p class="rule-description">Time limit for contestants to buzz in (0 or empty = no limit)</p>
-            </div>
-            <mat-form-field appearance="outline">
-              <input
-                matInput
-                type="number"
-                [ngModel]="rules.buzzerTimeoutSeconds"
-                (ngModelChange)="onBuzzerTimeoutChange($event)"
-                min="0"
-                placeholder="No limit"
-              />
-            </mat-form-field>
-          </div>
-
-          <mat-divider></mat-divider>
-
-          <div class="rule-item">
-            <div class="rule-info">
-              <label>Response Timeout (seconds)</label>
-              <p class="rule-description">Time limit for player to respond after buzzing in (0 or empty = no limit)</p>
-            </div>
-            <mat-form-field appearance="outline">
-              <input
-                matInput
-                type="number"
-                aria-label="Response Timeout (seconds)"
-                [ngModel]="rules.responseTimeoutSeconds"
-                (ngModelChange)="onResponseTimeoutChange($event)"
-                min="0"
-                placeholder="No limit"
-              />
-            </mat-form-field>
-          </div>
+    <div class="rules-section">
+      <div class="rule-item">
+        <div class="rule-info">
+          <span class="rule-label" id="rule-lockout">Lock Out Wrong Responder</span>
+          <p class="rule-description" id="rule-lockout-desc">
+            A player who answers incorrectly cannot buzz again on the same clue.
+          </p>
         </div>
-      </mat-expansion-panel>
+        <mat-slide-toggle
+          aria-labelledby="rule-lockout"
+          aria-describedby="rule-lockout-desc"
+          [checked]="draft().lockoutWrongResponder"
+          (change)="setToggle('lockoutWrongResponder', $event.checked)"
+        ></mat-slide-toggle>
+      </div>
 
-      <!-- Display Rules -->
-      <mat-expansion-panel>
-        <mat-expansion-panel-header>
-          <mat-panel-title>
-            <mat-icon>visibility</mat-icon>
-            Display Rules
-          </mat-panel-title>
-        </mat-expansion-panel-header>
+      <mat-divider></mat-divider>
 
-        <div class="rules-section">
-          <div class="rule-item">
-            <div class="rule-info">
-              <label>Show Correct Response on Board</label>
-              <p class="rule-description">Automatically display correct response to audience after adjudication</p>
-            </div>
-            <mat-slide-toggle
-              [(ngModel)]="rules.showCorrectResponseOnBoard"
-              color="primary"
-            ></mat-slide-toggle>
-          </div>
-
-          <mat-divider></mat-divider>
-
-          <div class="rule-item">
-            <div class="rule-info">
-              <label>Show Wagers on Board</label>
-              <p class="rule-description">Display Daily Double and Final Jeopardy wagers to audience</p>
-            </div>
-            <mat-slide-toggle
-              [(ngModel)]="rules.showWagersOnBoard"
-              color="primary"
-            ></mat-slide-toggle>
-          </div>
-
-          <mat-divider></mat-divider>
-
-          <div class="rule-item">
-            <div class="rule-info">
-              <label>Show Responses on Board (Final Jeopardy)</label>
-              <p class="rule-description">Display contestant responses to audience during Final Jeopardy reveal</p>
-            </div>
-            <mat-slide-toggle
-              [(ngModel)]="rules.showResponsesOnBoard"
-              color="primary"
-            ></mat-slide-toggle>
-          </div>
+      <div class="rule-item">
+        <div class="rule-info">
+          <span class="rule-label" id="rule-host-opens">Host opens buzzers manually</span>
+          <p class="rule-description" id="rule-host-opens-desc">
+            Buzzers stay closed while you read the clue and open when you press Open buzzers. A
+            key pressed too early briefly locks that player out. Off: buzzers open as soon as a
+            clue is selected.
+          </p>
         </div>
-      </mat-expansion-panel>
+        <mat-slide-toggle
+          aria-labelledby="rule-host-opens"
+          aria-describedby="rule-host-opens-desc"
+          [checked]="draft().hostOpensBuzzers"
+          (change)="setToggle('hostOpensBuzzers', $event.checked)"
+        ></mat-slide-toggle>
+      </div>
 
-      <!-- Board Value Configuration -->
-      <mat-expansion-panel>
-        <mat-expansion-panel-header>
-          <mat-panel-title>
-            <mat-icon>attach_money</mat-icon>
-            Board Values
-          </mat-panel-title>
-        </mat-expansion-panel-header>
+      <mat-divider></mat-divider>
 
-        <div class="rules-section">
-          <div class="values-config">
-            <h4>Round 1 Values</h4>
-            <div class="value-inputs">
-              @for (value of rules.round1Values; track $index; let i = $index) {
-                <mat-form-field appearance="outline">
-                  <mat-label>Row {{ i + 1 }}</mat-label>
-                  <input
-                    matInput
-                    type="number"
-                    [(ngModel)]="rules.round1Values[i]"
-                    min="100"
-                    step="100"
-                  />
-                </mat-form-field>
-              }
-            </div>
-          </div>
-
-          <mat-divider></mat-divider>
-
-          <div class="values-config">
-            <h4>Round 2 (Double Jeopardy) Values</h4>
-            <div class="value-inputs">
-              @for (value of rules.round2Values; track $index; let i = $index) {
-                <mat-form-field appearance="outline">
-                  <mat-label>Row {{ i + 1 }}</mat-label>
-                  <input
-                    matInput
-                    type="number"
-                    [(ngModel)]="rules.round2Values[i]"
-                    min="100"
-                    step="100"
-                  />
-                </mat-form-field>
-              }
-            </div>
-          </div>
+      <div class="rule-item">
+        <div class="rule-info">
+          <span class="rule-label" id="rule-response-timeout">Response Timeout (seconds)</span>
+          <p class="rule-description">
+            Countdown shown after a player buzzes in. It never rules on its own. Empty or 0 = no
+            countdown.
+          </p>
+          @if (timeout().error; as message) {
+            <p class="rule-error" id="rule-response-timeout-error" role="alert">{{ message }}</p>
+          }
         </div>
-      </mat-expansion-panel>
+        <mat-form-field
+          appearance="outline"
+          subscriptSizing="dynamic"
+          class="timeout-field"
+          [class.mat-form-field-invalid]="timeout().error !== null"
+        >
+          <input
+            matInput
+            type="number"
+            inputmode="numeric"
+            min="0"
+            max="600"
+            step="1"
+            aria-label="Response Timeout (seconds)"
+            placeholder="None"
+            [attr.aria-invalid]="timeout().error ? 'true' : null"
+            [attr.aria-describedby]="timeout().error ? 'rule-response-timeout-error' : null"
+            [value]="timeoutText()"
+            (input)="onTimeoutInput($any($event.target).value)"
+          />
+          <span matTextSuffix>s</span>
+        </mat-form-field>
+      </div>
+    </div>
+  </mat-expansion-panel>
 
-    </mat-card-content>
+  <!-- Display -->
+  <mat-expansion-panel>
+    <mat-expansion-panel-header>
+      <mat-panel-title>
+        <mat-icon>visibility</mat-icon>
+        Display Rules
+      </mat-panel-title>
+    </mat-expansion-panel-header>
 
-    <mat-card-actions>
-      <button mat-raised-button color="primary" (click)="applyRules()">
-        <mat-icon>check</mat-icon>
-        Apply Rules
-      </button>
-      <button mat-button (click)="resetToDefaults()">
-        <mat-icon>restart_alt</mat-icon>
-        Reset to Defaults
-      </button>
-    </mat-card-actions>
-  </mat-card>
+    <div class="rules-section">
+      <div class="rule-item">
+        <div class="rule-info">
+          <span class="rule-label" id="rule-show-correct">Show Correct Response on Board</span>
+          <p class="rule-description" id="rule-show-correct-desc">
+            Show the correct response to the audience after a clue is ruled.
+          </p>
+        </div>
+        <mat-slide-toggle
+          aria-labelledby="rule-show-correct"
+          aria-describedby="rule-show-correct-desc"
+          [checked]="draft().showCorrectResponseOnBoard"
+          (change)="setToggle('showCorrectResponseOnBoard', $event.checked)"
+        ></mat-slide-toggle>
+      </div>
+
+      <mat-divider></mat-divider>
+
+      <div class="rule-item">
+        <div class="rule-info">
+          <span class="rule-label" id="rule-show-wagers">Show Wagers on Board</span>
+          <p class="rule-description" id="rule-show-wagers-desc">
+            Show Daily Double and Final Jeopardy wagers to the audience.
+          </p>
+        </div>
+        <mat-slide-toggle
+          aria-labelledby="rule-show-wagers"
+          aria-describedby="rule-show-wagers-desc"
+          [checked]="draft().showWagersOnBoard"
+          (change)="setToggle('showWagersOnBoard', $event.checked)"
+        ></mat-slide-toggle>
+      </div>
+
+      <mat-divider></mat-divider>
+
+      <div class="rule-item">
+        <div class="rule-info">
+          <span class="rule-label" id="rule-show-responses">
+            Show Responses on Board (Final Jeopardy)
+          </span>
+          <p class="rule-description" id="rule-show-responses-desc">
+            Show each contestant's written response during the Final Jeopardy reveal.
+          </p>
+        </div>
+        <mat-slide-toggle
+          aria-labelledby="rule-show-responses"
+          aria-describedby="rule-show-responses-desc"
+          [checked]="draft().showResponsesOnBoard"
+          (change)="setToggle('showResponsesOnBoard', $event.checked)"
+        ></mat-slide-toggle>
+      </div>
+    </div>
+  </mat-expansion-panel>
+
+  <div class="rules-actions">
+    <button matButton="filled" type="button" [disabled]="!canApply()" (click)="applyRules()">
+      <mat-icon>check</mat-icon>
+      Apply Rules
+    </button>
+    <button matButton type="button" class="host-btn-quiet" (click)="resetToDefaults()">
+      <mat-icon>restart_alt</mat-icon>
+      Reset to Defaults
+    </button>
+    @if (dirty()) {
+      <span class="unsaved" role="status">
+        <mat-icon aria-hidden="true">edit</mat-icon>
+        Unsaved changes
+        <button type="button" class="discard-link" (click)="discardEdits()">Discard</button>
+      </span>
+    }
+  </div>
 </div>

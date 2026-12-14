@@ -1,0 +1,18 @@
+<div class="title-card">
+  <div class="title-plate">
+    <svg class="title-mark" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <circle cx="60" cy="60" r="54" class="ring" />
+      <path
+        class="star"
+        d="M60 22l10.6 23.4 25.5 2.9-19 17.3 5.3 25.1L60 78l-22.4 12.7 5.3-25.1-19-17.3 25.5-2.9z"
+      />
+    </svg>
+    <div class="title-status" aria-live="polite">
+      {{ hostLost() ? 'Waiting for host…' : 'Game starting soon' }}
+    </div>
+    <div class="title-rule" aria-hidden="true"></div>
+    <div class="title-sub">
+      {{ hostLost() ? 'Open the host console to begin' : 'Contestants, take your places' }}
+    </div>
+  </div>
+</div>

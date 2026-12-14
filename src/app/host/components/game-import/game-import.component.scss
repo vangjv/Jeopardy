@@ -1,5 +1,6 @@
 :host {
   display: block;
+  letter-spacing: normal;
   min-width: 0;
 }
 
@@ -8,6 +9,8 @@
   min-width: 0;
   box-shadow: none;
   border: 0;
+  background: transparent;
+  color: #0f172a;
 
   mat-card-header {
     padding: 0.25rem 0 0.5rem;
@@ -57,6 +60,58 @@
   background: #fee2e2;
   color: #7f1d1d;
   overflow-wrap: anywhere;
+}
+
+.error-body {
+  min-width: 0;
+}
+
+.error-list {
+  margin: 0.35rem 0 0;
+  max-height: 11rem;
+  overflow-y: auto;
+  padding-left: 1.1rem;
+
+  li + li {
+    margin-top: 0.15rem;
+  }
+}
+
+.content-warnings {
+  margin: 0 0 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #d97706;
+  border-radius: 6px;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 0.78rem;
+
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0 0 0.2rem;
+    font-size: 0.82rem;
+    font-weight: 800;
+
+    mat-icon {
+      font-size: 1.05rem;
+      width: 1.05rem;
+      height: 1.05rem;
+    }
+  }
+
+  p {
+    margin: 0 0 0.3rem;
+  }
+
+  ul {
+    margin: 0;
+    max-height: 9rem;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    padding-left: 1.1rem;
+  }
 }
 
 .library-tools {
@@ -213,9 +268,16 @@
 
 .preview-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
+
+  /* Title block keeps a readable width; the buttons wrap below it in a narrow column. */
+  > div:first-child {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
 
   h3 {
     margin: 0.1rem 0;

@@ -1,0 +1,192 @@
+.recent-clues {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+  display: block;
+  padding: 0.6rem 0.9rem 0.7rem;
+}
+
+.panel-heading {
+  align-items: baseline;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+
+  .panel-title {
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .hint {
+    color: #475569;
+    font-size: 0.72rem;
+  }
+}
+
+.empty {
+  color: #475569;
+  font-size: 0.82rem;
+  margin: 0;
+}
+
+.clue-list {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  list-style: none;
+  margin: 0;
+  max-height: 172px;
+  overflow-y: auto;
+  padding: 0;
+
+  &:focus-visible {
+    outline: 2px solid #1d4ed8;
+  }
+}
+
+.recent-clue {
+  align-items: center;
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.6rem;
+
+  & + .recent-clue {
+    border-top: 1px solid #e2e8f0;
+  }
+}
+
+.clue-line {
+  display: grid;
+  flex: 1;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.clue-name {
+  font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  strong {
+    color: #1d4ed8;
+    font-variant-numeric: tabular-nums;
+    margin-right: 0.25rem;
+  }
+}
+
+.dd-tag {
+  background: #07123f;
+  border-radius: 4px;
+  color: #ffd84d;
+  font-size: 0.6rem;
+  font-weight: 800;
+  margin-left: 0.25rem;
+  padding: 0.05rem 0.25rem;
+}
+
+.rulings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.ruling-chip {
+  background: #fee2e2;
+  border-radius: 999px;
+  color: #991b1b;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  padding: 0.08rem 0.45rem;
+
+  &.correct {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  &.none {
+    background: #e2e8f0;
+    color: #475569;
+  }
+}
+
+.more-btn {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  color: #334155;
+  cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 32px;
+  justify-content: center;
+  width: 32px;
+
+  &:hover {
+    background: #e2e8f0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1d4ed8;
+  }
+}
+
+.sub-title {
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  margin: 0.55rem 0 0.25rem;
+  text-transform: uppercase;
+}
+
+.clue-list.adjustments {
+  max-height: 132px;
+}
+
+.adjustment {
+  .clue-name strong.negative {
+    color: #b91c1c;
+  }
+
+  .adjust-time {
+    color: #64748b;
+    font-size: 0.72rem;
+    margin-left: 0.3rem;
+  }
+
+  .adjust-note {
+    color: #334155;
+    font-size: 0.74rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.void-btn {
+  background: #ffffff;
+  border: 1px solid #94a3b8;
+  border-radius: 7px;
+  color: #0f172a;
+  cursor: pointer;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  min-height: 28px;
+  padding: 0 0.5rem;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+
+  &:focus-visible {
+    outline: 3px solid #1d4ed8;
+    outline-offset: 1px;
+  }
+}

@@ -18,7 +18,16 @@
     @if (error()) {
       <div class="error-message" role="alert">
         <mat-icon>error</mat-icon>
-        <span>{{ error() }}</span>
+        <div class="error-body">
+          <span>{{ error() }}</span>
+          @if (errorDetails().length > 0) {
+            <ul class="error-list" aria-label="Validation problems">
+              @for (detail of errorDetails(); track $index) {
+                <li>{{ detail }}</li>
+              }
+            </ul>
+          }
+        </div>
       </div>
     }
 
@@ -80,12 +89,31 @@
           </div>
           <div class="preview-actions">
             <button mat-button type="button" (click)="cancelPreview()">Cancel preview</button>
-            <button mat-flat-button color="primary" type="button" (click)="loadGame()" [disabled]="loading()">
+            <button mat-flat-button type="button" (click)="loadGame()" [disabled]="loading()">
               <mat-icon>download</mat-icon>
               Load game
             </button>
           </div>
         </div>
+
+        @if (warnings().length > 0) {
+          <section class="content-warnings" aria-labelledby="content-warnings-title" data-testid="content-warnings">
+            <h4 id="content-warnings-title">
+              <mat-icon aria-hidden="true">warning</mat-icon>
+              {{ warnings().length }}
+              {{ warnings().length === 1 ? 'content warning' : 'content warnings' }}
+            </h4>
+            <p>
+              The game can be loaded as is. These items are long enough that the audience board
+              will shrink them; shorten them in the file for the best result.
+            </p>
+            <ul>
+              @for (warning of warnings(); track $index) {
+                <li>{{ warning }}</li>
+              }
+            </ul>
+          </section>
+        }
 
         <div class="round-tabs" role="group" aria-label="Preview round">
           <button type="button" [attr.aria-pressed]="previewRound() === 'round1'"

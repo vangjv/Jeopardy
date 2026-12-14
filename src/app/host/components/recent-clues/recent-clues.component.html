@@ -1,0 +1,101 @@
+<section class="recent-clues" aria-label="Recent clues">
+  <header class="panel-heading">
+    <h4 class="panel-title">Recent clues</h4>
+    <span class="hint">Fix a ruling, put a clue back, or void an adjustment</span>
+  </header>
+
+  @if (clues().length === 0) {
+    <p class="empty">No clues played yet.</p>
+  } @else {
+    <ul class="clue-list" tabindex="0" aria-label="Played clues, newest first">
+      @for (clue of clues(); track clue.clueId) {
+        <li class="recent-clue" [attr.data-recent-clue-id]="clue.clueId">
+          <div class="clue-line">
+            <span class="clue-name">
+              <strong>{{ clue.value | money }}</strong>
+              {{ clue.categoryTitle }}
+              @if (clue.dailyDouble) {
+                <span class="dd-tag">DD</span>
+              }
+            </span>
+            <span class="rulings">
+              @for (ruling of clue.rulings; track ruling.playerId) {
+                <span class="ruling-chip" [class.correct]="ruling.ruling === 'correct'">
+                  {{ ruling.name }}
+                  {{ ruling.ruling === 'correct' ? '✓' : '✗' }}
+                  {{ ruling.delta | money: 'always' }}
+                </span>
+              } @empty {
+                <span class="ruling-chip none">No ruling</span>
+              }
+            </span>
+          </div>
+          <button
+            type="button"
+            class="more-btn"
+            [matMenuTriggerFor]="clueMenu"
+            [matMenuTriggerData]="{ clue: clue }"
+            [attr.aria-label]="'Fix ' + clue.categoryTitle + ' ' + (clue.value | money)"
+          >
+            <mat-icon aria-hidden="true">more_vert</mat-icon>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (adjustments().length > 0) {
+    <h5 class="sub-title">Manual adjustments</h5>
+    <ul class="clue-list adjustments" tabindex="0" aria-label="Manual adjustments, newest first">
+      @for (adjustment of adjustments(); track adjustment.entryId) {
+        <li class="recent-clue adjustment" data-testid="manual-adjustment">
+          <div class="clue-line">
+            <span class="clue-name">
+              <strong [class.negative]="adjustment.delta < 0">{{ adjustment.delta | money: 'always' }}</strong>
+              {{ adjustment.name }}
+              <span class="adjust-time">{{ adjustment.at | date: 'h:mm a' }}</span>
+            </span>
+            <span class="adjust-note">{{ adjustment.note }}</span>
+          </div>
+          <button
+            type="button"
+            class="void-btn"
+            [attr.aria-label]="
+              'Void adjustment: ' + adjustment.name + ' ' + (adjustment.delta | money: 'always')
+            "
+            (click)="voidAdjustment(adjustment)"
+          >
+            Void adjustment
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<mat-menu #clueMenu="matMenu" xPosition="before">
+  <ng-template matMenuContent let-clue="clue">
+    @for (ruling of clue.rulings; track ruling.playerId) {
+      @if (ruling.present) {
+        <button mat-menu-item (click)="flip(clue, ruling)">
+          <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+          <span>Flip {{ ruling.name }} to {{ ruling.ruling === 'correct' ? 'incorrect' : 'correct' }}</span>
+        </button>
+      }
+      <button mat-menu-item (click)="voidRuling(clue, ruling)">
+        <mat-icon aria-hidden="true">block</mat-icon>
+        <span>Void {{ ruling.name }}'s ruling</span>
+      </button>
+    }
+    @for (player of clue.creditable; track player.id) {
+      <button mat-menu-item (click)="credit(clue, player)">
+        <mat-icon aria-hidden="true">person_add</mat-icon>
+        <span>Credit {{ player.name }} instead</span>
+      </button>
+    }
+    <button mat-menu-item (click)="returnToBoard(clue)">
+      <mat-icon aria-hidden="true">settings_backup_restore</mat-icon>
+      <span>Return to board…</span>
+    </button>
+  </ng-template>
+</mat-menu>

@@ -4,23 +4,66 @@
       <p class="eyebrow">Audio cues</p>
       <h3>Soundboard</h3>
     </div>
-    <button mat-icon-button color="primary" aria-label="Close soundboard" (click)="closePanel()">
+    <button
+      matIconButton
+      type="button"
+      class="host-btn-quiet"
+      aria-label="Close soundboard"
+      (click)="closePanel()"
+    >
       <mat-icon>close</mat-icon>
     </button>
   </div>
 
-  <p class="hint">Select a sound to stop any other playback and start the chosen cue.</p>
+  <p class="hint">
+    Press a cue to play it; press a playing cue to stop it. Think Music keeps looping underneath
+    other cues until you stop it.
+  </p>
+
+  @if (failure(); as failed) {
+    <div class="audio-failure" role="alert">
+      <mat-icon aria-hidden="true">volume_off</mat-icon>
+      <span>
+        <strong>Could not play {{ failed.label }}</strong>
+        {{ failed.message }}
+      </span>
+      <button type="button" class="dismiss" aria-label="Dismiss audio warning" (click)="dismissFailure()">
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    </div>
+  }
 
   <div class="sound-grid">
-    <button
-      *ngFor="let sound of sounds"
-      mat-stroked-button
-      color="primary"
-      class="sound-button"
-      (click)="play(sound)"
-    >
-      <mat-icon>music_note</mat-icon>
-      <span>{{ sound.label }}</span>
-    </button>
+    @for (sound of sounds; track sound.id) {
+      <button
+        type="button"
+        class="sound-button"
+        [class.playing]="isPlaying(sound)"
+        [class.failed]="failure()?.id === sound.id"
+        [attr.aria-pressed]="isPlaying(sound)"
+        (click)="toggle(sound)"
+      >
+        <mat-icon aria-hidden="true">
+          {{ isPlaying(sound) ? 'stop_circle' : sound.loop ? 'repeat' : 'music_note' }}
+        </mat-icon>
+        <span class="sound-label">{{ sound.label }}</span>
+        @if (isPlaying(sound)) {
+          <span class="sound-state">Playing</span>
+        } @else if (failure()?.id === sound.id) {
+          <span class="sound-state">Failed</span>
+        }
+      </button>
+    }
   </div>
+
+  <button
+    matButton="outlined"
+    type="button"
+    class="host-btn-quiet stop-all"
+    [disabled]="nowPlaying() === null"
+    (click)="stop()"
+  >
+    <mat-icon>stop</mat-icon>
+    Stop audio
+  </button>
 </div>

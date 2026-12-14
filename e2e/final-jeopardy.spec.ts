@@ -4,6 +4,8 @@ import {
   collectBrowserDiagnostics,
   expectNoBrowserErrors,
   loadSampleGame,
+  revealFinalPlayer,
+  startFinalJeopardy,
   openBoardFromHost,
   openHost,
   selectFirstClue,
@@ -29,16 +31,21 @@ test('Final Jeopardy collects private entries, scores each player once, and anno
   await loadSampleGame(page);
   await scoreOpeningClues(page, board);
 
-  await page.getByRole('button', { name: 'Start Final Jeopardy' }).click();
+  await startFinalJeopardy(page);
+  // Final opens on a title card: the category stays hidden until the host reveals it.
   await expect(board.getByText('FINAL JEOPARDY')).toBeVisible();
-  await expect(board.getByText('U.S. Presidents')).toBeVisible();
+  await expect(board.getByText('U.S. Presidents')).toHaveCount(0);
 
   await board.reload();
   await expect(board.getByText('FINAL JEOPARDY')).toBeVisible();
+  await expect(board.getByText('U.S. Presidents')).toHaveCount(0);
   await page.getByRole('button', { name: 'Reveal Category' }).click();
+  await expect(board.getByText('U.S. Presidents')).toBeVisible();
+  await board.reload();
+  await expect(board.getByText('U.S. Presidents')).toBeVisible();
+  await page.getByRole('button', { name: 'Open Wagers' }).click();
   await board.reload();
   await expect(board.getByText('Make your wagers...')).toBeVisible();
-  await page.getByRole('tab', { name: 'Collect Wagers' }).click();
 
   await page.getByRole('spinbutton', { name: /Player 1 Wager/ }).fill('100');
   await page.getByRole('spinbutton', { name: /Player 2 Wager/ }).fill('200');
@@ -72,6 +79,22 @@ test('Final Jeopardy collects private entries, scores each player once, and anno
   await incorrectButtons.nth(1).click();
   await correctButtons.nth(2).click();
 
+  // Ruling alone reveals nothing: the board waits for the host's reveal steps.
+  await expect(board.locator('.player-result')).toHaveCount(3);
+  await expect(board.locator('.player-adjudication')).toHaveCount(0);
+  await expect(board.getByText(/Final Score/)).toHaveCount(0);
+  await expect(board.getByText('Who is William Henry Harrison?')).toHaveCount(0);
+  await board.reload();
+  await expect(board.locator('.player-result')).toHaveCount(3);
+  await expect(board.locator('.player-adjudication')).toHaveCount(0);
+
+  await revealFinalPlayer(page, 'Player 1');
+  await expect(board.locator('.player-adjudication')).toHaveCount(1);
+  await revealFinalPlayer(page, 'Player 2');
+  await revealFinalPlayer(page, 'Player 3');
+  await expect(board.locator('.player-adjudication')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Show correct response on board' }).click();
+
   await expect(board.getByText('Who is William Henry Harrison?')).toBeVisible();
   await expect(board.locator('.player-result').filter({ hasText: 'Player 1' })).toContainText(
     'Final Score: $300',
@@ -79,6 +102,12 @@ test('Final Jeopardy collects private entries, scores each player once, and anno
   await expect(board.locator('.player-result').filter({ hasText: 'Player 2' })).toContainText(
     'Final Score: $200',
   );
+  await expect(board.locator('.player-result').filter({ hasText: 'Player 3' })).toContainText(
+    'Final Score: $0',
+  );
+  await board.reload();
+  await expect(board.locator('.player-adjudication')).toHaveCount(3);
+  await expect(board.getByText('Who is William Henry Harrison?')).toBeVisible();
 
   await page.getByRole('button', { name: 'Show Winner on Board' }).click();
   await expect(board.getByText('CHAMPION')).toBeVisible();

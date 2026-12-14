@@ -1,166 +1,144 @@
 /**
- * DailyDoubleWagerComponent - Daily Double wager input
- * Allows host to enter wager for Daily Double clues (T073)
+ * DailyDoubleWagerComponent - Inline Daily Double controls for the response
+ * desk: who answers, and the wager (settable and editable until the ruling).
  */
 
-import { Component, OnInit, OnDestroy, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
-import { MatInputModule } from '@angular/material/input';
-import { MatFormFieldModule } from '@angular/material/form-field';
-
+import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { GameStateService } from '../../../shared/services/game-state.service';
-import { ValidationService } from '../../../shared/services/validation.service';
-import { Player } from '../../../shared/models/player.model';
-import { 
-  getMinDailyDoubleWager, 
-  getMaxDailyDoubleWager 
+import { formatMoney } from '../../../shared/utils/money';
+import {
+  getMaxDailyDoubleWager,
+  getMinDailyDoubleWager,
 } from '../../../shared/utils/wager-calculator';
-import { Subscription } from 'rxjs';
+
+/** Why `text` is not an acceptable wager, or null when it is. */
+export function wagerError(
+  text: string,
+  min: number,
+  max: number,
+  responderName: string,
+): string | null {
+  const trimmed = text.trim();
+  if (trimmed === '') return 'Enter a wager.';
+  const amount = Number(trimmed);
+  if (!Number.isFinite(amount)) return 'Enter a whole dollar amount.';
+  if (!Number.isInteger(amount)) return 'Whole dollars only, no cents.';
+  if (amount < min) return `The minimum wager is ${formatMoney(min)}.`;
+  if (amount > max) return `The maximum wager for ${responderName} is ${formatMoney(max)}.`;
+  return null;
+}
 
 @Component({
   selector: 'app-daily-double-wager',
-  imports: [
-    CommonModule,
-    FormsModule,
-    MatCardModule,
-    MatButtonModule,
-    MatInputModule,
-    MatFormFieldModule
-  ],
+  imports: [MoneyPipe],
   templateUrl: './daily-double-wager.component.html',
-  styleUrl: './daily-double-wager.component.scss'
+  styleUrl: './daily-double-wager.component.scss',
 })
-export class DailyDoubleWagerComponent implements OnInit, OnDestroy {
-  protected readonly showWagerInput = signal(false);
-  protected readonly controlPlayer = signal<Player | null>(null);
-  private readonly _wagerAmount = signal<number>(0);
-  protected readonly minWager = signal<number>(5);
-  protected readonly maxWager = signal<number>(1000);
-  protected readonly errorMessage = signal<string | null>(null);
-  
-  private stateSubscription?: Subscription;
-  private wagerInitialized = false;
-  private lastActiveClueId: string | null = null;
+export class DailyDoubleWagerComponent {
+  private readonly gameState = inject(GameStateService);
+  private readonly wagerInput = viewChild<ElementRef<HTMLInputElement>>('wagerInput');
 
-  // Getter/setter for two-way binding with validation
-  protected get wagerAmount(): number {
-    return this._wagerAmount();
-  }
-  
-  protected set wagerAmount(value: number) {
-    this._wagerAmount.set(value);
-    // Validation will be triggered on blur or submit to avoid excessive calls
-  }
+  private readonly state = this.gameState.state;
+  protected readonly active = computed(() => {
+    const active = this.state().activeClue;
+    return active?.isDailyDouble ? active : null;
+  });
+  protected readonly players = computed(() => this.state().players);
+  protected readonly responder = computed(() => {
+    const responderId = this.active()?.responderId ?? null;
+    return this.players().find(player => player.id === responderId) ?? null;
+  });
+  protected readonly wager = computed(() => this.state().dailyDoubleWager);
+  protected readonly minWager = getMinDailyDoubleWager();
+  protected readonly maxWager = computed(() => {
+    const responder = this.responder();
+    return responder ? getMaxDailyDoubleWager(responder, this.state()) : this.minWager;
+  });
 
-  constructor(
-    private readonly gameStateService: GameStateService,
-    private readonly validationService: ValidationService
-  ) {}
+  protected readonly wagerText = signal('');
+  /** The browser could not parse what was typed into the number field. */
+  private readonly badInput = signal(false);
+  private readonly touched = signal(false);
+  protected readonly editing = signal(false);
+  protected readonly showField = computed(() => this.wager() === null || this.editing());
 
-  ngOnInit(): void {
-    this.stateSubscription = this.gameStateService.getState().subscribe(state => {
-      // Show wager input when Daily Double is active and wager not yet set
-      const isDailyDouble = state.activeClue?.isDailyDouble || false;
-      const wagerNotSet = state.dailyDoubleWager === null;
-      const currentClueId = state.activeClue?.clue.id || null;
-      
-      // Detect when a new Daily Double clue is selected
-      const isNewClue = currentClueId !== this.lastActiveClueId;
-      if (isNewClue) {
-        this.lastActiveClueId = currentClueId;
-        this.wagerInitialized = false;
-      }
-      
-      this.showWagerInput.set(isDailyDouble && wagerNotSet);
+  protected readonly error = computed(() => {
+    if (this.badInput()) return 'Enter a whole dollar amount.';
+    if (!this.touched() && this.wagerText().trim() === '') return null;
+    return wagerError(
+      this.wagerText(),
+      this.minWager,
+      this.maxWager(),
+      this.responder()?.name ?? 'this player',
+    );
+  });
+  /** The wager already set no longer fits the (changed) responder's range. */
+  protected readonly setWagerOutOfRange = computed(() => {
+    const wager = this.wager();
+    return wager !== null && this.responder() !== null && wager > this.maxWager();
+  });
 
-      if (state.controlPlayerId) {
-        const player = state.players.find(p => p.id === state.controlPlayerId);
-        this.controlPlayer.set(player || null);
-
-        if (player) {
-          // Update wager limits
-          this.updateWagerLimits(player, state);
-          
-          // Set default only for new Daily Double clues
-          if (isDailyDouble && !this.wagerInitialized) {
-            this._wagerAmount.set(this.maxWager());
-            this.wagerInitialized = true;
-          }
-        }
-      } else {
-        this.controlPlayer.set(null);
-      }
-
-      // Hide input once wager is set
-      if (state.dailyDoubleWager !== null) {
-        this.showWagerInput.set(false);
-      }
+  constructor() {
+    // A new Daily Double opening starts with an empty field.
+    effect(() => {
+      const active = this.active();
+      void active?.clue.id;
+      void active?.openedAt;
+      untracked(() => this.resetField(''));
+      this.editing.set(false);
     });
   }
 
-  /**
-   * Update wager min/max limits (DRY principle)
-   */
-  private updateWagerLimits(player: Player, state: any): void {
-    this.minWager.set(getMinDailyDoubleWager());
-    this.maxWager.set(getMaxDailyDoubleWager(player, state));
+  /** Put the cursor in the wager field (used when a Daily Double opens). */
+  focusInput(): boolean {
+    const input = this.wagerInput()?.nativeElement;
+    input?.focus();
+    return input !== undefined;
   }
 
-  /**
-   * Validate current wager (DRY principle)
-   */
-  private validateCurrentWager(): boolean {
-    const player = this.controlPlayer();
-    const wager = this._wagerAmount();
-    
-    if (!player) {
-      this.errorMessage.set('No player selected');
-      return false;
-    }
-
-    const state = this.gameStateService.getCurrentState();
-    const validation = this.validationService.validateDailyDoubleWager(
-      player.id, 
-      wager, 
-      state
-    );
-
-    if (!validation.valid) {
-      const errorMsg = validation.errors.map(e => e.message).join(', ');
-      this.errorMessage.set(errorMsg);
-      return false;
-    }
-
-    this.errorMessage.set(null);
-    return true;
+  private resetField(text: string): void {
+    this.wagerText.set(text);
+    this.badInput.set(false);
+    this.touched.set(false);
   }
 
-  /**
-   * Submit wager (T078)
-   */
-  protected submitWager(): void {
-    if (!this.validateCurrentWager()) {
-      return;
-    }
-
-    // Set wager in game state
-    this.gameStateService.setDailyDoubleWager(this._wagerAmount());
+  protected onInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.wagerText.set(input.value);
+    this.badInput.set(input.validity.badInput);
+    this.touched.set(true);
   }
 
-  /**
-   * Validate wager on blur (avoids excessive validation on every keystroke)
-   */
-  protected onWagerBlur(): void {
-    this.validateCurrentWager();
+  protected fill(amount: number): void {
+    this.resetField(String(amount));
+    this.touched.set(true);
+    this.wagerInput()?.nativeElement.focus();
   }
 
-  /**
-   * Clean up subscription to prevent memory leaks
-   */
-  ngOnDestroy(): void {
-    this.stateSubscription?.unsubscribe();
+  protected submit(): void {
+    this.touched.set(true);
+    if (this.error() !== null || !this.responder()) return;
+
+    this.gameState.setDailyDoubleWager(Number(this.wagerText().trim()));
+    this.editing.set(false);
+  }
+
+  protected edit(): void {
+    this.resetField(String(this.wager() ?? ''));
+    this.editing.set(true);
+    setTimeout(() => {
+      const input = this.wagerInput()?.nativeElement;
+      input?.focus();
+      input?.select();
+    });
+  }
+
+  protected cancelEdit(): void {
+    this.editing.set(false);
+  }
+
+  protected setResponder(playerId: string): void {
+    this.gameState.setDailyDoubleResponder(playerId);
   }
 }

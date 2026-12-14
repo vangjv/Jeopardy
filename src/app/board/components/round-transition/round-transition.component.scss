@@ -1,75 +1,62 @@
 /**
- * RoundTransitionComponent styles
- * Optimized for 1080p+ displays with large, readable text
+ * RoundTransitionComponent styles: an overlay inside the 1920x1080 stage.
  */
 
 .round-transition {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: linear-gradient(135deg, #0c1445 0%, #1e3a8a 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  animation: fadeIn 0.5s ease-in;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(36, 96, 255, 0.5), transparent 58%),
+    linear-gradient(145deg, #061044 0%, #02071e 100%);
+  animation: splash-fade var(--dur-in) ease-out both;
 }
 
 .transition-content {
   text-align: center;
-  color: white;
-  animation: scaleIn 0.8s ease-out;
+  animation: splash-rise 480ms ease-out both;
 }
 
 .round-title {
-  font-size: clamp(4rem, 10vw, 8rem);
-  font-weight: 900;
   margin: 0;
+  font-size: 150px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  text-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
-  color: #ffd700;
-  animation: glow 2s ease-in-out infinite alternate;
+  white-space: nowrap;
+  color: var(--bd-gold);
+  text-shadow:
+    0 6px 0 #5d3c00,
+    0 18px 40px rgba(0, 0, 0, 0.6);
 }
 
 .round-subtitle {
-  font-size: clamp(2rem, 5vw, 4rem);
-  font-weight: 600;
-  margin: 2rem 0 0;
-  color: #e0e0e0;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  margin: 40px 0 0;
+  font-size: 60px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  color: var(--bd-muted);
 }
 
-/* Animations */
-@keyframes fadeIn {
+@keyframes splash-fade {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
 
-@keyframes scaleIn {
+@keyframes splash-rise {
   from {
-    transform: scale(0.8);
     opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
+    transform: scale(0.92);
   }
 }
 
-@keyframes glow {
-  from {
-    text-shadow: 0 4px 8px rgba(0, 0, 0, 0.5),
-                 0 0 20px rgba(255, 215, 0, 0.5);
-  }
-  to {
-    text-shadow: 0 4px 8px rgba(0, 0, 0, 0.5),
-                 0 0 40px rgba(255, 215, 0, 0.8);
+@media (prefers-reduced-motion: reduce) {
+  .round-transition,
+  .transition-content {
+    animation: none;
   }
 }

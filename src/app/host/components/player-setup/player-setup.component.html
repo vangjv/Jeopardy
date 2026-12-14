@@ -1,60 +1,81 @@
-<mat-card class="player-setup">
-  <mat-card-header>
-    <mat-card-title>Player Setup</mat-card-title>
-  </mat-card-header>
-  
-  <mat-card-content>
-    @if (players().length === 0) {
-      <p class="no-players">No players added yet. Add 2-3 players to start.</p>
-    }
-    
-    @for (player of players(); track player.id) {
-      <div class="player-row">
-        <mat-form-field class="player-name">
-          <mat-label>Player Name</mat-label>
-          <input 
-            matInput 
-            [value]="player.name"
-            (blur)="updatePlayerName(player.id, $any($event.target).value)"
-            placeholder="Enter name"
-          />
-        </mat-form-field>
-        
-        <mat-form-field class="buzz-key">
-          <mat-label>Buzzer Key</mat-label>
-          <input 
-            matInput 
-            [value]="player.buzzerKey"
-            (input)="updateBuzzKey(player.id, $any($event.target).value)"
-            maxlength="1"
-            placeholder="Key"
-            [class.error]="hasKeyConflict(player.buzzerKey)"
-            [attr.aria-invalid]="hasKeyConflict(player.buzzerKey)"
-          />
-          @if (hasKeyConflict(player.buzzerKey)) {
-            <mat-hint class="key-conflict" role="alert">Key conflict!</mat-hint>
-          }
-        </mat-form-field>
-        
-        <button 
-          mat-icon-button 
-          color="warn"
-          (click)="removePlayer(player.id)"
-          aria-label="Remove player"
-        >
-          <mat-icon>delete</mat-icon>
-        </button>
+<div class="player-setup">
+  @if (players().length === 0) {
+    <p class="no-players">No players added yet. Add 2-3 players to start.</p>
+  }
+
+  @if (live()) {
+    <p class="live-note">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      Game in progress: key changes take effect immediately, and removing a player asks first.
+    </p>
+  }
+
+  @for (player of players(); track player.id) {
+    <div class="player-row">
+      <span class="player-dot" [style.background]="player.color" aria-hidden="true"></span>
+
+      <mat-form-field class="player-name" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Player Name</mat-label>
+        <input
+          #nameInput
+          matInput
+          autocomplete="off"
+          [value]="player.name"
+          (blur)="updatePlayerName(player.id, nameInput)"
+          (keydown.enter)="nameInput.blur()"
+          placeholder="Enter name"
+        />
+      </mat-form-field>
+
+      <mat-form-field
+        class="buzz-key"
+        appearance="outline"
+        subscriptSizing="dynamic"
+        [class.mat-form-field-invalid]="keyErrors()[player.id] || hasKeyConflict(player.buzzerKey)"
+      >
+        <mat-label>Buzzer Key</mat-label>
+        <input
+          #keyInput
+          matInput
+          autocomplete="off"
+          [value]="player.buzzerKey"
+          (input)="updateBuzzKey(player.id, keyInput.value)"
+          (blur)="restoreBuzzKey(player.id, keyInput)"
+          maxlength="1"
+          placeholder="Key"
+          [class.error]="keyErrors()[player.id] || hasKeyConflict(player.buzzerKey)"
+          [attr.aria-invalid]="keyErrors()[player.id] || hasKeyConflict(player.buzzerKey) ? 'true' : null"
+          [attr.aria-describedby]="'buzz-key-note-' + player.id"
+        />
+      </mat-form-field>
+
+      @if (live()) {
+        <span class="player-score" [class.negative]="player.score < 0">{{ player.score | money }}</span>
+      }
+
+      <button
+        matIconButton
+        type="button"
+        class="host-btn-danger"
+        (click)="removePlayer(player.id)"
+        [attr.aria-label]="'Remove ' + player.name"
+        title="Remove player"
+      >
+        <mat-icon>delete</mat-icon>
+      </button>
+
+      <div class="key-note" [id]="'buzz-key-note-' + player.id">
+        @if (keyErrors()[player.id]; as message) {
+          <span class="key-error" role="alert">{{ message }}</span>
+        } @else if (hasKeyConflict(player.buzzerKey)) {
+          <span class="key-conflict" role="alert">Key conflict!</span>
+        }
       </div>
-    }
-    
-    <button 
-      mat-raised-button 
-      color="primary"
-      (click)="addPlayer()"
-      [disabled]="!canAddPlayer()"
-    >
-      <mat-icon>add</mat-icon>
-      Add Player
-    </button>
-  </mat-card-content>
-</mat-card>
+    </div>
+  }
+
+  <button matButton="filled" type="button" (click)="addPlayer()" [disabled]="!canAddPlayer()">
+    <mat-icon>add</mat-icon>
+    Add Player
+  </button>
+</div>

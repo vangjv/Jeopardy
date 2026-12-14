@@ -1,6 +1,48 @@
 # Verification status
 
-Last updated: 2026-11-06
+Last updated: 2026-12-13
+
+## Gameplay-review fixes: remaining items and re-test fixes (2026-12-13)
+
+- `npm run verify` passed from the working tree (not a clean checkout):
+  production build without warnings, 324 unit tests in 29 files, library check,
+  49 archive tests, 20 deployment tests, 70 Chromium journeys (including visual
+  comparisons), and 1 full-game receipt.
+- New browser journeys: `media-transport` (3), `soundboard` (2),
+  `import-validation` (2), `board-window` (3), `retest-fixes` (12).
+- No visual baseline was updated in this wave; all comparisons passed against
+  the existing baselines.
+- Not exercised in a browser: real multi-display placement (covered with a
+  stubbed `getScreenDetails`).
+- Follow-up the same day (targeted unit, e2e and `npm run test:visual` runs; the
+  full gate is run separately): the desk keeps its height when a clue closes
+  under the pointer, all three contestant rows fit a 1440x900 host during a
+  Daily Double, the board's "Waiting for host…" plate moved into the gap above
+  the podiums, the import control ignores input while inert, and a video clue
+  journey was added with `e2e/fixtures/clue-video.webm` (8 s, 320x180, silent,
+  about 11 kB, generated locally with ffmpeg).
+
+## Gameplay-review fixes: verification wave (2026-12-13)
+
+- `npm run verify` passed from the working tree (not a clean checkout):
+  production build without warnings, 258 unit tests in 24 files, library check,
+  49 archive tests, 20 deployment tests, 48 Chromium journeys (including visual
+  comparisons), and 1 full-game receipt. An earlier run the same day failed one
+  journey (`session-recovery.spec.ts`, board connection chip); a late heartbeat
+  from a closing board could re-register it on the host. The host now ignores
+  heartbeats from a board that announced it is closing; the journey then passed
+  12 of 12 repeats and the full gate passed.
+- New browser journeys: `corrections`, `session-recovery`, `buzzer-input`,
+  `game-menu`, `final-corrections`, `long-content`, a multi-state axe scan in
+  `accessibility`, and two added visual journeys.
+- Visual baselines: all ten earlier baselines were regenerated for the board and
+  host redesign after inspecting actual, expected, and diff images against
+  `docs/visual-rubric.md`; seven baselines were added (`pre-game`,
+  `locked-out`, `round-complete`, `final-intro`, `final-reveal-partial`,
+  `winner-tie`, `long-clue`). The host-console screenshot masks the ticking
+  response countdown.
+- The response-timeout section below (2026-10-18) is superseded: the countdown
+  no longer adjudicates.
 
 ## Cloudflare static SPA deployment (2026-11-06)
 

@@ -1,0 +1,141 @@
+:host {
+  display: block;
+}
+
+.session-bar {
+  align-items: center;
+  background: #0c1224;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0.3rem 1rem;
+}
+
+.bar-group {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+
+  &.audio {
+    flex: 0 0 auto;
+  }
+}
+
+.bar-btn {
+  align-items: center;
+  background: #1e293b;
+  border: 1px solid #3b4b63;
+  border-radius: 8px;
+  color: #e2e8f0;
+  cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  gap: 0.3rem;
+  min-height: 36px;
+  padding: 0 0.75rem;
+
+  mat-icon {
+    font-size: 1.15rem;
+    height: 1.15rem;
+    width: 1.15rem;
+  }
+
+  .caret {
+    margin: 0 -0.3rem 0 -0.2rem;
+  }
+
+  &:hover:not(:disabled) {
+    background: #2b3a52;
+  }
+
+  &:focus-visible {
+    outline: 3px solid #fbbf24;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  &.advance.ready:not(:disabled) {
+    background: #fbbf24;
+    border-color: #f59e0b;
+    color: #0b1224;
+
+    &:hover {
+      background: #f59e0b;
+    }
+  }
+
+  &.icon-only {
+    justify-content: center;
+    padding: 0;
+    width: 36px;
+  }
+
+  &.undo {
+    flex: 0 1 auto;
+    min-width: 0;
+
+    .undo-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+.round-done {
+  align-items: center;
+  color: #fde68a;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  gap: 0.3rem;
+
+  mat-icon {
+    font-size: 1.1rem;
+    height: 1.1rem;
+    width: 1.1rem;
+  }
+}
+
+.menu-note {
+  font-size: 0.8rem;
+  font-style: italic;
+  min-height: 36px;
+}
+
+@media (max-width: 900px) {
+  .session-bar {
+    flex-wrap: wrap;
+  }
+}
+
+:host([inert]) .bar-btn {
+  opacity: 0.45;
+}
+
+// Destructive game actions sit below a divider and read as dangerous.
+.menu-danger:not([disabled]) {
+  color: #b91c1c;
+
+  mat-icon {
+    color: #b91c1c;
+  }
+
+  ::ng-deep .mat-mdc-menu-item-text {
+    color: #b91c1c;
+    font-weight: 700;
+  }
+}

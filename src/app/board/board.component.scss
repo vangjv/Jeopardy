@@ -1,41 +1,153 @@
+// The stage is a fixed 1920x1080 canvas scaled to fit the window; everything
+// beneath it is laid out in px so the picture is identical at every size.
+
+:host {
+  display: block;
+}
+
 .board-container {
-  position: relative;
-  width: 100%;
-  height: 100vh;
+  position: fixed;
+  inset: 0;
   overflow: hidden;
-  background: #03071f;
+  background: #03071f; // Letterbox bars match the stage.
 
-  app-clue-board {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 90vh; // 90% of viewport height
+  &.idle {
+    cursor: none;
   }
+}
 
-  app-clue-display {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100vh;
+.board-stage {
+  // Board tokens (inherited by every board component).
+  --bd-bg: #03071f;
+  --bd-card: linear-gradient(155deg, #0e35a4 0%, #04144e 100%);
+  --bd-card-border: rgba(126, 166, 255, 0.58);
+  --bd-card-shadow: inset 0 0 70px rgba(0, 0, 0, 0.3), 0 18px 48px rgba(0, 0, 0, 0.5);
+  --bd-tile: linear-gradient(145deg, #103bc1 0%, #071f82 100%);
+  --bd-panel: rgba(3, 10, 40, 0.62);
+  --bd-gold: #f6c945;
+  --bd-gold-deep: #d9ad32;
+  --bd-ink: #07123f;
+  --bd-text: #ffffff;
+  --bd-muted: #b9c8f2;
+  --bd-negative: #ff9d8a;
+  --bd-correct: #7be3a4;
+  --bd-incorrect: #ff9d8a;
+  --bd-radius: 18px;
+  --dur-in: 320ms;
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: center;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 0 108px;
+  overflow: hidden;
+  color: var(--bd-text);
+  line-height: 1.2;
+  background:
+    radial-gradient(circle at 50% -12%, rgba(36, 96, 255, 0.26), transparent 52%),
+    var(--bd-bg);
+
+  &.clue-state {
+    grid-template-rows: minmax(0, 1fr) 88px 108px;
   }
+}
 
-  app-score-display {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: 10vh; // 10% of viewport height
-    z-index: 10;
-  }
+.stage-main {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
 
-  app-buzz-indicator {
-    position: absolute;
-    top: 0;
-    left: 0;
+  > * {
+    display: block;
     width: 100%;
     height: 100%;
-    z-index: 100;
-    pointer-events: none; // Allow clicks through when not visible
+  }
+}
+
+.status-rail {
+  min-height: 0;
+  overflow: hidden;
+
+  > * {
+    display: block;
+    height: 100%;
+  }
+}
+
+app-score-display {
+  display: block;
+  min-height: 0;
+}
+
+// A slim plate on the score strip's top rule, in the 24px gap between the
+// stage (grid bottom 958px) and the podiums (top 982px), so it never covers a
+// clue, a grid tile, a category header or a podium.
+.host-wait-chip {
+  position: absolute;
+  top: 960px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  box-sizing: border-box;
+  height: 21px;
+  padding: 2px 18px 0;
+  border: 1px solid var(--bd-gold-deep);
+  border-radius: 999px;
+  background: rgba(3, 7, 31, 0.98);
+  color: var(--bd-gold);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 15px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.fullscreen-toggle {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 40;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--bd-card-border);
+  border-radius: 12px;
+  background: rgba(3, 7, 31, 0.86);
+  color: var(--bd-text);
+  cursor: pointer;
+  transition: opacity 160ms ease-out;
+
+  svg {
+    width: 30px;
+    height: 30px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--bd-gold);
+    outline-offset: 3px;
+  }
+}
+
+.idle .fullscreen-toggle:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-stage {
+    --dur-in: 0ms;
+  }
+
+  .fullscreen-toggle {
+    transition: none;
   }
 }

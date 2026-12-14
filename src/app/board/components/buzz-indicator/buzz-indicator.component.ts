@@ -1,42 +1,59 @@
 /**
- * BuzzIndicatorComponent - Buzz-in indicator for board display
- * Shows which player has buzzed in
+ * BuzzIndicatorComponent - content of the status rail below the clue card:
+ * who buzzed in, the "buzzers open" cue and the response countdown bar.
+ * It never renders over the clue text and never shows a verdict.
  */
 
-import { Component, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
 import { GameStateService } from '../../../shared/services/game-state.service';
-import { Player } from '../../../shared/models/player.model';
+import { ResponseTimerService } from '../../../shared/services/response-timer.service';
+import { FitTextDirective } from '../../directives/fit-text.directive';
+
+interface Countdown {
+  key: string;
+  durationMs: number;
+  delayMs: number;
+}
 
 @Component({
   selector: 'app-buzz-indicator',
-  imports: [CommonModule],
+  imports: [FitTextDirective],
   templateUrl: './buzz-indicator.component.html',
-  styleUrl: './buzz-indicator.component.scss'
+  styleUrl: './buzz-indicator.component.scss',
 })
-export class BuzzIndicatorComponent implements OnInit {
-  protected readonly buzzActive = signal(false);
-  protected readonly lockedPlayer = signal<Player | null>(null);
-  protected readonly lockedOutPlayers = signal<Player[]>([]);
+export class BuzzIndicatorComponent {
+  private readonly state = inject(GameStateService).state;
+  private readonly responseTimer = inject(ResponseTimerService);
 
-  constructor(private readonly gameStateService: GameStateService) {}
+  /** The contestant holding the buzz, if any. */
+  protected readonly lockedPlayer = computed(() => {
+    const state = this.state();
+    if (!state.buzzLocked || !state.lockedPlayerId) return null;
+    return state.players.find(player => player.id === state.lockedPlayerId) ?? null;
+  });
 
-  ngOnInit(): void {
-    this.gameStateService.getState().subscribe(state => {
-      this.buzzActive.set(state.buzzLocked && state.lockedPlayerId !== null);
+  /** Only meaningful when the host opens buzzers by hand. */
+  protected readonly buzzersOpen = computed(() => {
+    const state = this.state();
+    return (
+      state.activeClue !== null &&
+      state.rules.hostOpensBuzzers &&
+      state.buzzerEnabled &&
+      !state.buzzLocked
+    );
+  });
 
-      if (state.lockedPlayerId) {
-        const player = state.players.find(p => p.id === state.lockedPlayerId);
-        this.lockedPlayer.set(player || null);
-      } else {
-        this.lockedPlayer.set(null);
-      }
+  protected readonly countdown = computed<Countdown | null>(() => {
+    const timer = this.state().responseTimer;
+    if (!timer || timer.durationMs <= 0) return null;
+    // A negative delay starts the bar where the clock really is (reload, late join).
+    const elapsed = Math.min(Math.max(Date.now() - timer.startedAt, 0), timer.durationMs);
+    return {
+      key: `${timer.clueId}|${timer.playerId}|${timer.startedAt}`,
+      durationMs: timer.durationMs,
+      delayMs: -elapsed,
+    };
+  });
 
-      // Track locked-out players (T070)
-      const lockedOut = state.players.filter(p =>
-        state.lockedOutPlayerIds.has(p.id)
-      );
-      this.lockedOutPlayers.set(lockedOut);
-    });
-  }
+  protected readonly expired = this.responseTimer.expired;
 }

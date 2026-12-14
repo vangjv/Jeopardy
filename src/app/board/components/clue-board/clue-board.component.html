@@ -1,34 +1,34 @@
-<div class="clue-board">
-  <div class="board-header">
-    <h1>{{ getRoundTitle() }}</h1>
-  </div>
-  
+<div class="clue-board" [class.complete]="roundComplete()">
   <div class="board-grid">
     <!-- Category headers -->
     <div class="category-row">
       @for (category of categories(); track category.id) {
-        <div class="category-header">
-          {{ category.title }}
-        </div>
+        <div
+          class="category-header"
+          [appFitText]="category.title"
+          [fitMin]="18"
+          [fitMax]="40"
+        >{{ category.title }}</div>
       }
     </div>
-    
+
     <!-- Clue rows -->
     @for (row of clueGrid(); track $index) {
       <div class="clue-row">
         @for (cell of row; track cell.id) {
-          <div
-            class="clue-cell"
-            [class.used]="cell.used"
-            [attr.data-clue-id]="cell.id"
-            [attr.aria-label]="cell.used ? 'Used clue' : '$' + cell.value + ' clue'"
-          >
+          <div class="clue-cell" [class.used]="cell.used" [attr.data-clue-id]="cell.id">
             @if (!cell.used) {
-              <span class="value">${{ cell.value }}</span>
+              <span class="value">{{ cell.value | money }}</span>
             }
           </div>
         }
       </div>
     }
   </div>
+
+  @if (roundComplete()) {
+    <div class="round-complete" aria-live="polite">
+      Round complete
+    </div>
+  }
 </div>

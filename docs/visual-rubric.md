@@ -38,7 +38,14 @@ renderers.
 7. `final-clue`
 8. `final-results`
 9. `winner`
-10. `host-console`
+10. `host-console` (the ticking response countdown is masked)
+11. `pre-game` (title card before a game is loaded)
+12. `locked-out` (clue open, one player locked out after an incorrect response)
+13. `round-complete` (every clue in the round played)
+14. `final-intro` (Final Jeopardy title, category not yet revealed)
+15. `final-reveal-partial` (staged Final reveal part-way through)
+16. `winner-tie` (co-champions)
+17. `long-clue` (500-character clue with 40-character player names)
 
 For each visual change, inspect expected, actual, and diff images. Update a baseline
 only when the change is intentional and still satisfies this rubric.

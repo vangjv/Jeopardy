@@ -1,23 +1,56 @@
-<div class="board-container">
-  <!-- T083, T090: Show round transition overlay when round changes -->
-  @if (showRoundTransition()) {
-    <app-round-transition [round]="currentRound()"></app-round-transition>
-  }
+<div
+  class="board-container"
+  [class.idle]="idle()"
+  (mousemove)="onPointerActivity()"
+  (dblclick)="toggleFullscreen()"
+>
+  <main class="board-stage" [class.clue-state]="view() === 'clue'" [style.transform]="stageTransform()">
+    <div class="stage-main">
+      @switch (view()) {
+        @case ('title') {
+          <app-board-title-card [hostLost]="hostLost()"></app-board-title-card>
+        }
+        @case ('final') {
+          <app-final-jeopardy-display [gameState]="state()"></app-final-jeopardy-display>
+        }
+        @case ('clue') {
+          <app-clue-display (mediaStatus)="onMediaStatus($event)"></app-clue-display>
+        }
+        @default {
+          <app-clue-board></app-clue-board>
+        }
+      }
+    </div>
 
-  <!-- Show Final Jeopardy display when in Final Jeopardy phase (T108-T110) -->
-  @if (showFinalJeopardy()) {
-    <app-final-jeopardy-display [gameState]="gameState()"></app-final-jeopardy-display>
-  } @else if (showClue()) {
-    <!-- Show clue display when a clue is active -->
-    <app-clue-display></app-clue-display>
-  } @else {
-    <!-- Show clue board when no clue is active -->
-    <app-clue-board></app-clue-board>
+    <!-- Buzz state lives in its own rail so it can never cover the clue. -->
+    <div class="status-rail" aria-live="assertive">
+      <app-buzz-indicator></app-buzz-indicator>
+    </div>
 
-    <!-- Score display always visible at bottom -->
     <app-score-display></app-score-display>
-  }
 
-  <!-- Buzz indicator overlay when player buzzes -->
-  <app-buzz-indicator></app-buzz-indicator>
+    @if (showRoundTransition()) {
+      <app-round-transition [round]="splashRound()"></app-round-transition>
+    }
+
+    @if (hostLost() && hasGame()) {
+      <div class="host-wait-chip" aria-live="polite">Waiting for host…</div>
+    }
+
+    <button
+      type="button"
+      class="fullscreen-toggle"
+      [attr.aria-label]="isFullscreen() ? 'Exit fullscreen' : 'Enter fullscreen'"
+      (click)="toggleFullscreen($event)"
+      (dblclick)="$event.stopPropagation()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        @if (isFullscreen()) {
+          <path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" />
+        } @else {
+          <path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6" />
+        }
+      </svg>
+    </button>
+  </main>
 </div>
