@@ -33,6 +33,11 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "assets"
+              },
+              {
+                "glob": "index.html",
+                "input": "docs/host-guide",
+                "output": "host-guide"
               }
             ],
             "styles": [

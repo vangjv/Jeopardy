@@ -185,6 +185,11 @@ media retain their existing behavior.
 
 ## Set up a game
 
+First-time hosts: **Host guide** in the host toolbar opens an illustrated
+walkthrough of a full game night in a new tab. The guide is
+`docs/host-guide/index.html`, which the build copies to `/host-guide/index.html`.
+Click back in the host console afterwards so buzzer keys and shortcuts register.
+
 ### Browse and preview games
 
 **Game Content** contains the offline built-in library: all 22 JSON files in the

@@ -48,6 +48,13 @@ describe('SessionBarComponent', () => {
     fixture.detectChanges();
   });
 
+  it('links to the host guide in a new tab', () => {
+    const link = fixture.nativeElement.querySelector('a.guide-link') as HTMLAnchorElement;
+    expect(link.textContent).toContain('Host guide');
+    expect(link.getAttribute('href')).toBe('host-guide/index.html');
+    expect(link.target).toBe('_blank');
+  });
+
   it('states the effect before jumping rounds and does nothing when declined', async () => {
     game.selectClue('r1-category-0', 'r1-clue-0-0');
     game.closeClueNoResponse();

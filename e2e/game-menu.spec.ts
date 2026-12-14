@@ -154,3 +154,22 @@ test('Reset scores keeps the board and is undoable; New game starts the same gam
   expectNoBrowserErrors(hostDiagnostics, boardDiagnostics);
   await board.close();
 });
+
+test('the Host guide link opens the guide in a new tab without disturbing the host', async ({
+  page,
+}) => {
+  const hostDiagnostics = collectBrowserDiagnostics(page);
+  await openHost(page);
+
+  const popupPromise = page.waitForEvent('popup');
+  await page.getByRole('link', { name: 'Host guide' }).click();
+  const guide = await popupPromise;
+  const guideDiagnostics = collectBrowserDiagnostics(guide);
+  await guide.waitForLoadState('load');
+
+  await expect(guide).toHaveURL(/\/host-guide\/index\.html$/);
+  await expect(guide.getByRole('heading', { level: 1 })).toHaveText('Running a Jeopardy game night');
+  await expect(page.getByRole('heading', { name: 'Live Control' })).toBeVisible();
+  expectNoBrowserErrors(hostDiagnostics);
+  expectNoBrowserErrors(guideDiagnostics);
+});
